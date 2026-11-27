@@ -1,0 +1,3201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#2DD4BF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Studio QR" />
+  <title>Studio QR • Impressão Técnica & Google Drive</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232DD4BF'/%3E%3Cg transform='translate(4,4)' fill='none' stroke='%2309090b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='3.5' width='6.5' height='6.5' rx='1'/%3E%3Crect x='14' y='3.5' width='6.5' height='6.5' rx='1'/%3E%3Crect x='3.5' y='14' width='6.5' height='6.5' rx='1'/%3E%3Crect x='14' y='14' width='3' height='3'/%3E%3Cpath d='M20.5 14v3h-3.5M14 20.5h6.5'/%3E%3C/g%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --kf-surface-canvas: #F8F9FA;
+      --kf-surface-subtle: #F3F4F6;
+      --kf-surface-card:   #FFFFFF;
+      --kf-surface-hover:  #E5E7EB;
+      --kf-border-subtle:  #E5E7EB;
+      --kf-border-focus:   #9CA3AF;
+      --kf-border-strong:  #111827;
+      --kf-text-primary:   #111827;
+      --kf-text-secondary: #4B5563;
+      --kf-text-tertiary:  #6B7280;
+      --kf-status-ok:      #10B981;
+      --kf-status-warn:    #F59E0B;
+      --kf-status-crit:    #EF4444;
+      --kf-app-brand:      #2DD4BF;
+    }
+    [data-theme="dark"] {
+      --kf-surface-canvas: #09090b;
+      --kf-surface-subtle: #111114;
+      --kf-surface-card:   #18181b;
+      --kf-surface-hover:  #27272a;
+      --kf-border-subtle:  rgba(255, 255, 255, 0.08);
+      --kf-border-focus:   rgba(255, 255, 255, 0.22);
+      --kf-border-strong:  #fafafa;
+      --kf-text-primary:   #fafafa;
+      --kf-text-secondary: #a1a1aa;
+      --kf-text-tertiary:  #71717a;
+    }
+    body {
+      background-color: var(--kf-surface-canvas);
+      color: var(--kf-text-primary);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Surfaces & Cards */
+    .surface-card, .kf-card {
+      background-color: var(--kf-surface-card);
+      border: 0.8px solid var(--kf-border-subtle);
+      border-radius: 8px;
+      transition: border-color 0.18s ease;
+    }
+    .kf-card { padding: 16px; }
+    .surface-card:hover, .kf-card:hover {
+      border-color: var(--kf-app-brand);
+    }
+    .kf-card-highlight {
+      border-color: var(--kf-app-brand);
+    }
+    .subtle-box {
+      background-color: var(--kf-surface-subtle);
+      border: 0.8px solid var(--kf-border-subtle);
+      border-radius: 8px;
+    }
+    .table-row-divider {
+      border-bottom: 0.8px solid var(--kf-border-subtle);
+    }
+    input, select, textarea {
+      background-color: var(--kf-surface-subtle);
+      border: 0.8px solid var(--kf-border-subtle);
+      color: var(--kf-text-primary);
+      transition: border-color 0.18s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--kf-app-brand) !important;
+      box-shadow: none !important;
+    }
+    input[type="checkbox"], input[type="radio"], input[type="range"] {
+      accent-color: var(--kf-app-brand);
+    }
+    @media (max-width: 767px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+
+    /* Canonical Kraften V4 Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 6px;
+      font-weight: 600;
+      border: 0.8px solid var(--kf-border-subtle);
+      background-color: var(--kf-surface-card);
+      color: var(--kf-text-primary);
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .btn:hover {
+      border-color: var(--kf-app-brand);
+      background-color: var(--kf-surface-subtle);
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .btn-primary, .btn-kraften-primary {
+      background-color: var(--kf-border-strong) !important;
+      color: var(--kf-surface-card) !important;
+      border: 0.8px solid var(--kf-border-strong) !important;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .btn-primary:hover, .btn-kraften-primary:hover {
+      background-color: var(--kf-app-brand) !important;
+      border-color: var(--kf-app-brand) !important;
+      color: #111827 !important;
+    }
+
+    /* Header & Icon Buttons (Single-line flex-nowrap, 56px) */
+    .kf-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 56px;
+      background-color: var(--kf-surface-card);
+      border-bottom: 0.8px solid var(--kf-border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 0.8px solid var(--kf-border-subtle);
+      background-color: var(--kf-surface-card);
+      color: var(--kf-text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+    .icon-btn:hover {
+      border-color: var(--kf-app-brand);
+      background-color: var(--kf-surface-subtle);
+    }
+    @media (max-width: 767px) {
+      .icon-btn { width: 40px; height: 40px; }
+    }
+
+    /* Desktop Underline Tabs & Mobile Bottom Bar */
+    .kf-nav-tab {
+      height: 56px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--kf-text-secondary);
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      white-space: nowrap;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+    .kf-nav-tab:hover { color: var(--kf-text-primary); }
+    .kf-nav-tab.tab-btn-active {
+      color: var(--kf-text-primary);
+      border-bottom: 2px solid var(--kf-app-brand);
+    }
+    .kf-mobile-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kf-text-secondary);
+      transition: color 0.18s ease;
+    }
+    .kf-mobile-tab.tab-btn-active {
+      color: var(--kf-app-brand);
+    }
+
+    /* Semantic Badges */
+    .badge-ok { background: rgba(16,185,129,0.09); color: #059669; border: 0.8px solid rgba(16,185,129,0.22); }
+    .badge-warn { background: rgba(245,158,11,0.09); color: #d97706; border: 0.8px solid rgba(245,158,11,0.22); }
+    .badge-crit { background: rgba(239,68,68,0.09); color: #dc2626; border: 0.8px solid rgba(239,68,68,0.22); }
+
+    /* App Switcher 3x3 Popover (310px, 2-col grid) */
+    .suite-popover {
+      position: fixed;
+      top: 62px;
+      right: 14px;
+      width: 310px;
+      max-width: calc(100vw - 28px);
+      background-color: var(--kf-surface-card);
+      border: 0.8px solid var(--kf-border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+      box-shadow: 0 16px 40px rgba(9, 9, 11, 0.14);
+      z-index: 60;
+    }
+    .suite-item {
+      border: 0.8px solid var(--kf-border-subtle);
+      background-color: var(--kf-surface-card);
+      color: var(--kf-text-primary);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .suite-item .suite-squircle {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background-color: var(--kf-surface-subtle);
+      color: var(--kf-text-primary);
+      border: 0.8px solid var(--kf-border-subtle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .suite-item:hover,
+    .suite-item.current {
+      border-color: var(--app-color);
+    }
+    .suite-item:hover .suite-squircle,
+    .suite-item.current .suite-squircle {
+      background-color: var(--app-color);
+      border-color: var(--app-color);
+      color: #111827;
+    }
+
+    /* Unified Right Drawer (Padrão Studio Cart) */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(9, 9, 11, 0.55);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .drawer {
+      width: 440px;
+      max-width: 100vw;
+      height: 100%;
+      background-color: var(--kf-surface-card);
+      border-left: 0.8px solid var(--kf-border-subtle);
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Scrollbars 3px rgba(107,114,128,0.30) */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(107, 114, 128, 0.30) transparent;
+    }
+    *::-webkit-scrollbar { width: 3px; height: 3px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background-color: rgba(107, 114, 128, 0.30); border-radius: 9999px; }
+
+    .qr-grid-bg {
+      background-image: radial-gradient(rgba(107, 114, 128, 0.22) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    html, body { overflow-x: hidden; }
+    .kf-mobile-nav {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    @media (max-width: 767px) {
+      .lib-action-btn, .btn-kraften-primary, .btn { min-height: 40px; }
+    }
+    /* Auth Gate (Kraften V4 • Mobile & PWA Friendly) */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background-color: var(--kf-surface-canvas);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    select { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .kf-modal-scroll, .drawer { scrollbar-width: none; }
+    .kf-modal-scroll::-webkit-scrollbar, .drawer::-webkit-scrollbar { display: none; }
+    .reconstruct-dropzone {
+      border: 0.8px dashed var(--kf-border-focus);
+      background: var(--kf-surface-subtle);
+      border-radius: 8px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .reconstruct-dropzone:hover, .reconstruct-dropzone.dragover {
+      border-color: var(--kf-app-brand);
+      background: var(--kf-surface-card);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-200">
+  <!-- Cabeçalho Padrão Único Kraften V4 (56px, flex-nowrap) -->
+  <header class="kf-header">
+    <!-- Esquerda: Squircle 34x34px + Marca (900 / 300) -->
+    <div class="flex flex-nowrap items-center gap-2.5 min-w-0 shrink">
+      <div style="width:34px;height:34px;border-radius:8px;background:var(--kf-app-brand);" class="flex items-center justify-center shrink-0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"></rect>
+          <rect x="14" y="3.5" width="6.5" height="6.5" rx="1"></rect>
+          <rect x="3.5" y="14" width="6.5" height="6.5" rx="1"></rect>
+          <rect x="14" y="14" width="3" height="3"></rect>
+          <path d="M20.5 14v3h-3.5M14 20.5h6.5"></path>
+        </svg>
+      </div>
+      <div class="text-[15px] tracking-tight truncate whitespace-nowrap leading-none">
+        <span style="font-weight:900;color:var(--kf-text-primary);">Studio</span>
+        <span style="font-weight:300;color:var(--kf-text-secondary);">QR</span>
+      </div>
+    </div>
+
+    <!-- Centro (Desktop): Abas com border-bottom 2px solid var(--kf-app-brand) -->
+    <nav class="hidden md:flex flex-nowrap items-center h-full gap-1" aria-label="Navegação principal">
+      <button id="nav-studio" type="button" class="nav-tab kf-nav-tab tab-btn-active" data-tab="studio">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="display:block;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Estúdio</span>
+      </button>
+      <button id="nav-library" type="button" class="nav-tab kf-nav-tab" data-tab="library">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="display:block;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Biblioteca</span>
+        <span id="badge-library-count" class="px-1.5 py-0.5 text-[10px] rounded font-mono" style="background:var(--kf-surface-subtle);color:var(--kf-text-secondary);border:0.8px solid var(--kf-border-subtle);">0</span>
+      </button>
+      <button id="nav-analytics" type="button" class="nav-tab kf-nav-tab" data-tab="analytics">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" style="display:block;"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Métricas</span>
+      </button>
+    </nav>
+
+    <!-- Direita: Exatamente 3 botões quadrados .icon-btn (Tema, Roteador 3x3, Menu) -->
+    <div class="flex flex-nowrap items-center gap-1.5 shrink-0">
+      <button id="btn-theme-toggle" type="button" class="icon-btn" aria-label="Alternar tema claro ou escuro" title="Alternar tema Claro/Escuro">
+        <svg id="icon-moon" class="block" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <svg id="icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </button>
+
+      <button id="btn-suite-switcher" type="button" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="suite-switcher-popover" title="Roteador da Suíte Studio">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" style="display:block;" aria-hidden="true">
+          <rect x="3" y="3" width="4" height="4" rx="0.8"/>
+          <rect x="10" y="3" width="4" height="4" rx="0.8"/>
+          <rect x="17" y="3" width="4" height="4" rx="0.8"/>
+          <rect x="3" y="10" width="4" height="4" rx="0.8"/>
+          <rect x="10" y="10" width="4" height="4" rx="0.8"/>
+          <rect x="17" y="10" width="4" height="4" rx="0.8"/>
+          <rect x="3" y="17" width="4" height="4" rx="0.8"/>
+          <rect x="10" y="17" width="4" height="4" rx="0.8"/>
+          <rect x="17" y="17" width="4" height="4" rx="0.8"/>
+        </svg>
+      </button>
+
+      <button id="btn-open-manual" type="button" class="icon-btn" aria-label="Abrir menu lateral" title="Menu, Manual e Configurações">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="display:block;" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Popover Roteador 3x3 (310px, grid 2 colunas, 5 apps oficiais) -->
+  <div id="suite-switcher-popover" class="hidden suite-popover" role="menu" aria-label="Suíte Studio">
+    <div class="flex items-center justify-between pb-2.5 mb-2.5" style="border-bottom:0.8px solid var(--kf-border-subtle);">
+      <span class="text-[11px] font-bold uppercase tracking-wider" style="color:var(--kf-text-secondary);">Suíte Studio</span>
+      <span class="text-[10px] font-mono" style="color:var(--kf-text-tertiary);">Kraften V5</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <a href="https://flight.vpsconexao.org/" data-suite-link="true" style="--app-color:#66A6FA;" class="suite-item" role="menuitem">
+        <span class="suite-squircle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </span>
+        <span class="text-[11px] font-semibold leading-tight truncate">Studio Flight</span>
+      </a>
+
+      <a href="https://rota-azul.vpsconexao.org/" data-suite-link="true" style="--app-color:#38BDF8;" class="suite-item" role="menuitem">
+        <span class="suite-squircle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+        </span>
+        <span class="text-[11px] font-semibold leading-tight truncate">Rota Azul</span>
+      </a>
+
+      <a href="https://cart.vpsconexao.org/" data-suite-link="true" style="--app-color:#22C55E;" class="suite-item" role="menuitem">
+        <span class="suite-squircle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+        </span>
+        <span class="text-[11px] font-semibold leading-tight truncate">Studio Cart</span>
+      </a>
+
+      <a href="https://seo.vpsconexao.org/" data-suite-link="true" style="--app-color:#C494FC;" class="suite-item" role="menuitem">
+        <span class="suite-squircle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+        </span>
+        <span class="text-[11px] font-semibold leading-tight truncate">Studio SEO</span>
+      </a>
+
+      <a href="https://qr.vpsconexao.org/" style="--app-color:#2DD4BF;" class="suite-item current col-span-2" role="menuitem" aria-current="page">
+        <span class="suite-squircle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="3" height="3"/><path d="M20.5 14v3h-3.5M14 20.5h6.5"/></svg>
+        </span>
+        <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold truncate">Studio QR</span>
+          <span class="text-[10px] font-mono" style="color:var(--kf-text-secondary);">Atual</span>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <!-- ==================== TAB 1: ESTÚDIO ==================== -->
+    <section id="view-studio" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Configuration Form -->
+      <div class="lg:col-span-7 space-y-5">
+        <!-- Edit Banner -->
+        <div id="edit-mode-banner" class="hidden kf-card p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <svg class="text-amber-600 dark:text-amber-400 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <div class="text-xs">
+              <p class="font-bold text-zinc-950 dark:text-zinc-50">Modo de Edição Dinâmica</p>
+              <p class="text-zinc-600 dark:text-zinc-400">Alterar o link de destino atualiza o redirecionamento sem precisar reimprimir o QR Code.</p>
+            </div>
+          </div>
+          <button id="btn-cancel-edit" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 dark:border-white/[0.15] hover:bg-slate-100 dark:hover:bg-zinc-800">Cancelar</button>
+        </div>
+
+        <!-- Card 0: Reconstruir QR Code Antigo (Clonar Destino com Novo Design) -->
+        <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0" style="background:var(--kf-surface-subtle);border:0.8px solid var(--kf-border-subtle);color:var(--kf-text-primary);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </span>
+              <div>
+                <h2 class="text-sm font-bold" style="color:var(--kf-text-primary);">Reconstruir QR Code Antigo</h2>
+                <p class="text-xs" style="color:var(--kf-text-secondary);">Envie uma foto ou print de um QR antigo para ler o destino exato e recriar em vetor novo.</p>
+              </div>
+            </div>
+            <label for="input-reconstruct-file" class="btn btn-sm btn-primary cursor-pointer shrink-0">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Enviar Imagem de QR</span>
+            </label>
+            <input id="input-reconstruct-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </div>
+
+          <div id="reconstruct-dropzone" class="reconstruct-dropzone p-3 text-center text-xs cursor-pointer" style="color:var(--kf-text-secondary);">
+            Arraste e solte aqui uma imagem contendo um QR Code (PNG, JPG ou WebP) ou clique em <strong>Enviar Imagem de QR</strong>.
+          </div>
+
+          <div id="reconstruct-result" class="hidden subtle-box p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold badge-ok mb-1">QR Code Decodificado</span>
+                <p id="reconstruct-decoded-text" class="text-xs font-mono font-bold break-all" style="color:var(--kf-text-primary);"></p>
+              </div>
+              <button id="btn-reconstruct-clear" type="button" class="btn btn-sm shrink-0">Limpar</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btn-reconstruct-static" type="button" class="btn btn-sm btn-primary w-full">
+                <span>Reconstrução Fiel (Mesmo Destino Direto)</span>
+              </button>
+              <button id="btn-reconstruct-dynamic" type="button" class="btn btn-sm w-full">
+                <span>Upgrade Dinâmico (/r/codigo + Métricas)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 1: Destination & Smart Google Drive Engine -->
+        <div class="surface-card rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">1. Destino &amp; Motor Google Drive</h2>
+              <p class="text-xs text-zinc-600 dark:text-zinc-400">Cole qualquer link (site, rede social ou arquivo/pasta do Google Drive).</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="preset-url-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-[#2DD4BF]/20 dark:bg-[#2DD4BF]/15 text-[#115E59] dark:text-[#2DD4BF] border border-[#2DD4BF]/60 hover:bg-[#2DD4BF]/35" data-preset="drive-pdf">Exemplo PDF Drive</button>
+              <button type="button" class="preset-url-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60" data-preset="drive-folder">Exemplo Pasta Drive</button>
+              <button type="button" class="preset-url-btn px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-slate-200 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-zinc-700" data-preset="social">Exemplo Rede Social</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label for="input-url" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">URL de Destino</label>
+              <input id="input-url" type="url" placeholder="https://drive.google.com/file/d/... ou https://instagram.com/..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]" />
+            </div>
+
+            <div>
+              <label for="input-title" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Nome do Material / Etiqueta</label>
+              <input id="input-title" type="text" placeholder="Ex: Manual Técnico Bomba Hidráulica X200" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]" />
+            </div>
+
+            <div>
+              <label for="input-category" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Categoria</label>
+              <select id="input-category" class="w-full px-3.5 py-2 rounded-xl text-sm bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]">
+                <option value="drive">Google Drive (Documento / Pasta)</option>
+                <option value="technical">Manual / Ficha Técnica</option>
+                <option value="social">Redes Sociais</option>
+                <option value="web">Site / Catálogo Web</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Google Drive Intelligence Panel (Auto-shown when Drive URL detected) -->
+          <div id="drive-engine-panel" class="hidden rounded-xl p-4 subtle-box kf-card-highlight space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-[8px] bg-[#2DD4BF] text-[#09090b] flex items-center justify-center shrink-0">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+                <div>
+                  <p class="text-xs font-bold text-[#111827] dark:text-[#fafafa]">Link do Google Drive Detectado Automaticamente</p>
+                  <p id="drive-detected-meta" class="text-[11px] font-mono text-[#374151] dark:text-zinc-300">Tipo: Arquivo • ID: ...</p>
+                </div>
+              </div>
+              <button id="btn-generate-3-variants" type="button" class="btn-kraften-primary px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Gerar 3 Variações (Pacote)</span>
+              </button>
+            </div>
+
+            <!-- 3 Behavior Modes -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <button type="button" class="drive-mode-btn text-left p-3 rounded-xl border-2 transition-all bg-[var(--kf-surface-card)] border-[var(--kf-app-brand)]" data-mode="modal">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-zinc-950 dark:text-zinc-50">Modal Universal</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold badge-ok">iOS + Android</span>
+                </div>
+                <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">Abre tela de escolha limpa: Visualizar agora ou Baixar arquivo.</p>
+              </button>
+
+              <button type="button" class="drive-mode-btn text-left p-3 rounded-xl border transition-all bg-white/80 dark:bg-zinc-900/70 border-slate-200 dark:border-white/10 hover:border-[#2DD4BF]" data-mode="download">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-zinc-950 dark:text-zinc-50">Download Automático</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">Direto</span>
+                </div>
+                <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">Dispara download direto (PDF automático para Docs/Sheets).</p>
+              </button>
+
+              <button type="button" class="drive-mode-btn text-left p-3 rounded-xl border transition-all bg-white/80 dark:bg-zinc-900/70 border-slate-200 dark:border-white/10 hover:border-[#2DD4BF]" data-mode="preview">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-zinc-950 dark:text-zinc-50">Apenas Visualizar</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">Leitura</span>
+                </div>
+                <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">Abre o arquivo em modo leitura limpa sem barras de edição.</p>
+              </button>
+            </div>
+
+            <div id="drive-folder-notice" class="hidden text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+              <strong>Nota técnica sobre Pastas:</strong> o Google Drive não oferece download automático em ZIP de pastas públicas sem login. Para pastas, o modal exibe a visualização em grade limpa da pasta e o botão de abertura direta no Drive.
+            </div>
+          </div>
+
+          <!-- Dynamic Short Link & Tracking Settings -->
+          <div class="pt-2 border-t border-slate-200 dark:border-white/[0.07] grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
+              <label for="input-domain" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Domínio do Gateway (Métricas)</label>
+              <input id="input-domain" type="text" value="https://qr.vpsconexao.org" class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]" />
+            </div>
+            <div class="sm:col-span-4">
+              <label for="input-slug" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Código Curto (/r/...)</label>
+              <div class="flex gap-1.5">
+                <input id="input-slug" type="text" placeholder="manual-x200" class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]" />
+                <button id="btn-random-slug" type="button" class="px-2.5 py-2 rounded-xl border border-slate-300 dark:border-white/[0.14] text-zinc-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800" title="Gerar código curto aleatório">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="sm:col-span-3">
+              <label for="select-encode-mode" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">URL no QR</label>
+              <select id="select-encode-mode" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+                <option value="dynamic">Dinâmico (/r/slug)</option>
+                <option value="direct">Link Direto (Estático)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Visual Design & Technical Print Specs -->
+        <div class="surface-card rounded-2xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">2. Personalização Visual &amp; Padrão de Impressão</h2>
+              <p class="text-xs text-zinc-600 dark:text-zinc-400">Otimizado para leitura rápida em papel fosco, couchê e etiquetas industriais.</p>
+            </div>
+            <div id="contrast-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold badge-ok">
+              Contraste 21.0:1 (AAA)
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label for="input-fg" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Cor dos Módulos</label>
+              <div class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-300 dark:border-white/[0.14] bg-white dark:bg-zinc-950">
+                <input id="input-fg" type="color" value="#09090b" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+                <span id="label-fg" class="text-xs font-mono text-zinc-800 dark:text-zinc-200">#09090B</span>
+              </div>
+            </div>
+            <div>
+              <label for="input-bg" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Cor do Fundo</label>
+              <div class="flex items-center gap-2 p-1.5 rounded-xl border border-slate-300 dark:border-white/[0.14] bg-white dark:bg-zinc-950">
+                <input id="input-bg" type="color" value="#ffffff" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+                <span id="label-bg" class="text-xs font-mono text-zinc-800 dark:text-zinc-200">#FFFFFF</span>
+              </div>
+            </div>
+            <div>
+              <label for="select-module" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Estilo dos Módulos</label>
+              <select id="select-module" class="w-full px-2.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+                <option value="square">Quadrado Técnico</option>
+                <option value="rounded">Arredondado</option>
+                <option value="dots">Pontos Circulares</option>
+                <option value="diamond">Losango</option>
+              </select>
+            </div>
+            <div>
+              <label for="select-eye" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Cantos (Finders)</label>
+              <select id="select-eye" class="w-full px-2.5 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+                <option value="square">Clássico Reto</option>
+                <option value="rounded">Suave Arredondado</option>
+                <option value="circle">Circular</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="select-ec" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Correção de Erro (ISO)</label>
+              <select id="select-ec" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+                <option value="L">Nível L (7% — Mais limpo)</option>
+                <option value="M" selected>Nível M (15% — Padrão)</option>
+                <option value="Q">Nível Q (25% — Industrial)</option>
+                <option value="H">Nível H (30% — Ideal p/ Logo)</option>
+              </select>
+            </div>
+            <div>
+              <label for="input-quiet" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Margem de Segurança: <span id="label-quiet" class="font-mono">4</span> mód.</label>
+              <input id="input-quiet" type="range" min="2" max="6" value="4" class="w-full accent-[#14B8A6] mt-2" />
+            </div>
+            <div>
+              <label for="select-frame" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Moldura de Impressão</label>
+              <select id="select-frame" class="w-full px-2.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+                <option value="none">Sem moldura (Apenas QR)</option>
+                <option value="bottom-pill" selected>Etiqueta Inferior</option>
+                <option value="tech-card">Cartão Técnico Completo</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label for="input-frame-text" class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Legenda na Moldura (CTA)</label>
+              <input id="input-frame-text" type="text" value="ESCANEIE PARA ACESSAR" maxlength="36" class="w-full px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wide bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">Logotipo Central (PNG / SVG)</label>
+              <div class="flex items-center gap-2">
+                <label for="input-logo" class="flex-1 cursor-pointer px-3 py-2 rounded-xl text-xs font-semibold text-center border border-dashed border-slate-400 dark:border-white/20 hover:bg-slate-50 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 transition-colors">
+                  <span id="label-logo-status">Carregar Logotipo</span>
+                </label>
+                <input id="input-logo" type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" class="hidden" />
+                <button id="btn-clear-logo" type="button" class="hidden px-2.5 py-2 rounded-xl text-xs font-semibold border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50">Remover</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Sticky Live Preview & Print Export -->
+      <div class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+        <div class="surface-card rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">Pré-visualização ao Vivo</h2>
+            <div class="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08]">
+              <button id="preview-tab-qr" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm">QR Vetorial</button>
+              <button id="preview-tab-modal" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">Modal Mobile</button>
+            </div>
+          </div>
+
+          <!-- QR Vector Preview Area -->
+          <div id="preview-pane-qr" class="qr-grid-bg rounded-2xl border border-slate-200 dark:border-white/[0.08] p-6 flex flex-col items-center justify-center min-h-[340px]">
+            <div id="qr-svg-container" class="w-full max-w-[280px] flex items-center justify-center drop-shadow-sm"></div>
+            <div class="mt-4 w-full px-3 py-2 rounded-lg bg-white/90 dark:bg-zinc-950/90 border border-slate-200 dark:border-white/[0.08] flex items-center justify-between gap-2">
+              <span id="encoded-url-readout" class="text-[11px] font-mono text-zinc-700 dark:text-zinc-300 truncate">https://qr.vpsconexao.org/r/...</span>
+              <button id="btn-copy-encoded" type="button" class="text-[11px] font-bold text-[#115E59] dark:text-[#2DD4BF] hover:underline shrink-0">Copiar</button>
+            </div>
+            <p id="qr-tech-specs" class="mt-2 text-[11px] font-mono text-zinc-600 dark:text-zinc-400">Matriz: --×-- • EC: M • Vetor SVG + 300 DPI</p>
+          </div>
+
+          <!-- Inline Mobile Modal Preview Pane -->
+          <div id="preview-pane-modal" class="hidden rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-100 dark:bg-zinc-950 p-4 flex flex-col items-center justify-center min-h-[340px]">
+            <div class="w-full max-w-[270px] rounded-[28px] border-4 border-zinc-800 dark:border-zinc-700 bg-white dark:bg-zinc-900 overflow-hidden shadow-lg">
+              <div class="h-5 bg-zinc-900 flex items-center justify-center">
+                <div class="w-14 h-1.5 rounded-full bg-zinc-700"></div>
+              </div>
+              <div id="inline-mobile-preview-content" class="p-4 space-y-3"></div>
+            </div>
+            <p class="mt-2.5 text-[11px] text-zinc-600 dark:text-zinc-400 text-center">Visualização exata da tela aberta ao escanear em iOS ou Android.</p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-save-qr" type="button" class="btn-kraften-primary col-span-2 py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span id="btn-save-qr-label">Salvar QR Code na Biblioteca</span>
+            </button>
+
+            <button id="btn-export-svg" type="button" class="py-2 px-3 rounded-xl border border-slate-300 dark:border-white/[0.14] text-zinc-900 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Baixar SVG (Vetor)</span>
+            </button>
+
+            <button id="btn-export-png" type="button" class="py-2 px-3 rounded-xl border border-slate-300 dark:border-white/[0.14] text-zinc-900 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-bold transition-colors flex items-center justify-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>PNG 300 DPI</span>
+            </button>
+
+            <button id="btn-simulate-current" type="button" class="col-span-2 py-2 px-3 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:opacity-90 text-xs font-bold transition-opacity flex items-center justify-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Simular Escaneamento no Celular (Testar Modal &amp; Métricas)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BIBLIOTECA (CRUD) ==================== -->
+    <section id="view-library" class="hidden space-y-5">
+      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-zinc-950 dark:text-zinc-50">Biblioteca de QR Codes Dinâmicos</h2>
+          <p class="text-xs text-zinc-600 dark:text-zinc-400">Edite destinos sem reimprimir o material, simule acessos ou exporte vetores.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="library-search" type="search" placeholder="Buscar título, código ou URL..." class="px-3 py-1.5 rounded-xl text-xs bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50 w-52 focus:outline-none focus:ring-2 focus:ring-[#14B8A6]" />
+          <select id="library-filter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+            <option value="all">Todas as categorias</option>
+            <option value="drive">Google Drive</option>
+            <option value="technical">Manual / Ficha Técnica</option>
+            <option value="social">Redes Sociais</option>
+            <option value="web">Site / Web</option>
+          </select>
+          <button id="btn-export-json" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-white/[0.14] text-zinc-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800">Backup JSON</button>
+        </div>
+      </div>
+
+      <div id="library-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      <div id="library-pagination" class="hidden flex items-center justify-between gap-2 pt-1 text-xs" style="color:var(--kf-text-secondary);">
+        <button id="btn-lib-prev" type="button" class="btn btn-sm">Anterior</button>
+        <span id="label-lib-page" class="font-mono">Página 1 de 1</span>
+        <button id="btn-lib-next" type="button" class="btn btn-sm">Próxima</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MÉTRICAS ==================== -->
+    <section id="view-analytics" class="hidden space-y-5">
+      <div class="surface-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-zinc-950 dark:text-zinc-50">Painel de Telemetria &amp; Conversão</h2>
+          <p class="text-xs text-zinc-600 dark:text-zinc-400">Acompanhe acessos, dispositivos, navegadores e escolha Visualizar vs. Baixar no Google Drive.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="analytics-qr-filter" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-zinc-950 border border-slate-300 dark:border-white/[0.14] text-zinc-950 dark:text-zinc-50">
+            <option value="all">Todos os QR Codes</option>
+          </select>
+          <button id="btn-sim-burst" type="button" class="btn-kraften-primary px-3 py-1.5 rounded-xl text-xs font-bold">Simular +10 Acessos</button>
+          <button id="btn-export-csv" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-white/[0.14] text-zinc-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800">Exportar CSV</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Total de Escaneamentos</p>
+          <p id="kpi-total-scans" class="text-2xl font-extrabold font-mono mt-1 text-zinc-950 dark:text-zinc-50">0</p>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Registros acumulados</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Visitantes Únicos (est.)</p>
+          <p id="kpi-unique-scans" class="text-2xl font-extrabold font-mono mt-1 text-zinc-950 dark:text-zinc-50">0</p>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Sessões distintas</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Downloads no Drive</p>
+          <p id="kpi-drive-downloads" class="text-2xl font-extrabold font-mono mt-1 text-[#115E59] dark:text-[#2DD4BF]">0</p>
+          <p id="kpi-drive-ratio" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">0% das ações Drive</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Dispositivo Principal</p>
+          <p id="kpi-top-device" class="text-2xl font-extrabold mt-1 text-zinc-950 dark:text-zinc-50">--</p>
+          <p id="kpi-top-device-pct" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Sem registros</p>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 surface-card rounded-2xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-3">Evolução de Escaneamentos (14 dias)</h3>
+          <div class="relative h-64">
+            <canvas id="chart-timeline"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-3 surface-card rounded-2xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-3">Dispositivos</h3>
+          <div class="relative h-64">
+            <canvas id="chart-devices"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-3 surface-card rounded-2xl p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 mb-3">Ações (Drive vs. Direto)</h3>
+          <div class="relative h-64">
+            <canvas id="chart-actions"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Scans Table -->
+      <div class="surface-card rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-white/[0.07] flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">Log de Escaneamentos Recentes</h3>
+          <span id="log-count-label" class="text-xs font-mono text-zinc-500 dark:text-zinc-400">0 eventos</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-400 border-b border-slate-200 dark:border-white/[0.07]">
+                <th class="py-2.5 px-4 font-semibold">Data / Hora</th>
+                <th class="py-2.5 px-4 font-semibold">QR Code</th>
+                <th class="py-2.5 px-4 font-semibold">Dispositivo</th>
+                <th class="py-2.5 px-4 font-semibold">SO / Navegador</th>
+                <th class="py-2.5 px-4 font-semibold">Ação Registrada</th>
+              </tr>
+            </thead>
+            <tbody id="analytics-log-body"></tbody>
+          </table>
+        </div>
+        <div id="log-pagination" class="hidden px-4 py-3 flex items-center justify-between gap-2 text-xs" style="border-top:0.8px solid var(--kf-border-subtle);color:var(--kf-text-secondary);">
+          <button id="btn-log-prev" type="button" class="btn btn-sm">Anterior</button>
+          <span id="label-log-page" class="font-mono">Página 1 de 1</span>
+          <button id="btn-log-next" type="button" class="btn btn-sm">Próxima</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-4 px-4 sm:px-6 mb-14 md:mb-0" style="border-top:0.8px solid var(--kf-border-subtle);">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs" style="color:var(--kf-text-secondary);">
+      <span>© 2026 Desenvolvido por Heverton Eduardo Peres • Licença MIT</span>
+      <span>Studio QR • Kraften Design System V5 • ISO/IEC 18004</span>
+    </div>
+  </footer>
+
+  <!-- Barra de Navegação Inferior Mobile -->
+  <nav class="md:hidden kf-mobile-nav fixed bottom-0 left-0 right-0 z-30 flex items-center" style="background:var(--kf-surface-card);border-top:0.8px solid var(--kf-border-subtle);" aria-label="Navegação mobile">
+    <button type="button" class="nav-tab-mobile kf-mobile-tab tab-btn-active" data-tab="studio">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Estúdio</span>
+    </button>
+    <button type="button" class="nav-tab-mobile kf-mobile-tab" data-tab="library">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Biblioteca</span>
+    </button>
+    <button type="button" class="nav-tab-mobile kf-mobile-tab" data-tab="analytics">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+      <span>Métricas</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: 3 VARIAÇÕES GOOGLE DRIVE ==================== -->
+  <div id="modal-variants" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto kf-modal-scroll p-6 space-y-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-base font-bold text-zinc-950 dark:text-zinc-50">Pacote de 3 Variações — Google Drive</h3>
+          <p class="text-xs text-zinc-600 dark:text-zinc-400">A partir do mesmo link, escolha salvar todas ou baixar individualmente cada comportamento para seus impressos.</p>
+        </div>
+        <button id="btn-close-variants" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="variants-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-white/[0.08]">
+        <button id="btn-close-variants-2" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-white/[0.14] text-zinc-800 dark:text-zinc-200">Fechar</button>
+        <button id="btn-save-all-variants" type="button" class="btn-kraften-primary px-4 py-2 rounded-xl text-xs font-bold shadow-sm">Salvar as 3 Variações na Biblioteca</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIMULADOR MOBILE INTERATIVO ==================== -->
+  <div id="modal-simulator" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto kf-modal-scroll p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">Simulador de Escaneamento Real</h3>
+          <p class="text-[11px] text-zinc-600 dark:text-zinc-400">Cada interação abaixo grava um evento real no painel de Métricas.</p>
+        </div>
+        <button id="btn-close-sim" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300" aria-label="Fechar simulador">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Device selector -->
+      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/[0.08]">
+        <button type="button" class="sim-device-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm" data-sim-device="iOS">iPhone (iOS Safari)</button>
+        <button type="button" class="sim-device-btn flex-1 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400" data-sim-device="Android">Android (Chrome)</button>
+        <button type="button" class="sim-device-btn flex-1 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400" data-sim-device="Desktop">Desktop (Edge/Chrome)</button>
+      </div>
+
+      <!-- Simulated Phone Screen -->
+      <div class="mx-auto max-w-[330px] rounded-[30px] border-[5px] border-zinc-800 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 overflow-hidden shadow-xl">
+        <div class="bg-zinc-900 text-zinc-300 px-4 py-2 flex items-center justify-between text-[10px] font-mono">
+          <span id="sim-status-os">iOS 18 • Safari</span>
+          <span id="sim-status-url" class="truncate max-w-[150px] text-zinc-400">qr.vpsconexao.org</span>
+        </div>
+        <div id="sim-screen-body" class="p-5 space-y-4 min-h-[300px] flex flex-col justify-center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAÇÃO DE EXCLUSÃO ==================== -->
+  <div id="modal-confirm-delete" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">Excluir QR Code Permanentemente?</h3>
+      <p id="delete-confirm-text" class="text-xs text-zinc-600 dark:text-zinc-400">Esta ação remove o QR Code e purga todos os registros de métricas associados a ele.</p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-delete" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-white/[0.14]">Cancelar</button>
+        <button id="btn-confirm-delete" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">Excluir Tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAVETA LATERAL UNIFICADA (DIREITA — PADRÃO STUDIO CART) ==================== -->
+  <div id="drawer-manual" class="hidden drawer-overlay">
+    <aside class="drawer" role="dialog" aria-label="Menu do Studio QR Code">
+      <!-- Topo da Gaveta -->
+      <div class="flex items-start justify-between gap-3 pb-3" style="border-bottom:0.8px solid var(--kf-border-subtle);">
+        <div>
+          <h3 class="text-sm font-bold" style="color:var(--kf-text-primary);">Studio QR</h3>
+          <p id="drawer-user-subtitle" class="text-[11px]" style="color:var(--kf-text-secondary);">Modo Local • qr.vpsconexao.org</p>
+        </div>
+        <button id="btn-close-manual" type="button" class="btn btn-sm">Fechar</button>
+      </div>
+
+      <!-- Abas Compactas da Gaveta -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" class="drawer-tab-btn btn btn-sm btn-primary" data-drawer-tab="manual">Manual</button>
+        <button type="button" class="drawer-tab-btn btn btn-sm" data-drawer-tab="config">Configurações</button>
+        <button type="button" class="drawer-tab-btn btn btn-sm" data-drawer-tab="backup">Conta &amp; Backup</button>
+        <button id="btn-drawer-tab-admin" type="button" class="hidden drawer-tab-btn btn btn-sm" data-drawer-tab="admin">Admin</button>
+      </div>
+
+      <!-- Aba 1: Manual (Linguagem Leiga) -->
+      <div id="drawer-pane-manual" class="space-y-3 text-xs leading-relaxed" style="color:var(--kf-text-secondary);">
+        <div class="kf-card space-y-1.5">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">1. Materiais Impressos Técnicos</h4>
+          <p>Exporte em <strong>SVG Vetorial</strong> para catálogos e manuais ou em <strong>PNG 300 DPI</strong> para etiquetas. Mantenha contraste AAA (acima de 7:1) e margem de segurança de 4 módulos.</p>
+        </div>
+        <div class="kf-card space-y-1.5">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">2. Links do Google Drive (3 Variações)</h4>
+          <p>Compartilhe o arquivo ou pasta no Drive como <strong>"Qualquer pessoa com o link pode ver"</strong>. Ao colar o link, o sistema cria automaticamente o Modal Universal (iOS/Android), Download Automático e Visualização Direta.</p>
+        </div>
+        <div class="kf-card space-y-1.5">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">3. Atualização na VPS (Docker Swarm)</h4>
+          <p>Os QR Codes e métricas ficam salvos no volume persistente <code>/data</code>. Para atualizar a versão, envie o <code>.zip</code>, rode <code>docker build --no-cache -t qr-studio-pro:latest .</code> e <code>docker service update --force qr-studio_qr-studio</code>.</p>
+        </div>
+      </div>
+
+      <!-- Aba 2: Configurações -->
+      <div id="drawer-pane-config" class="hidden space-y-3 text-xs">
+        <div class="kf-card space-y-3">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">Padrões do Estúdio</h4>
+          <div>
+            <label for="cfg-default-domain" class="block text-[11px] font-semibold mb-1" style="color:var(--kf-text-secondary);">Domínio Padrão do Gateway</label>
+            <input id="cfg-default-domain" type="text" value="https://qr.vpsconexao.org" class="w-full px-3 py-2 rounded-md text-xs font-mono" />
+          </div>
+          <div>
+            <label for="cfg-default-ec" class="block text-[11px] font-semibold mb-1" style="color:var(--kf-text-secondary);">Correção de Erro Padrão</label>
+            <select id="cfg-default-ec" class="w-full px-3 py-2 rounded-md text-xs">
+              <option value="L">Nível L (7%)</option>
+              <option value="M" selected>Nível M (15%)</option>
+              <option value="Q">Nível Q (25%)</option>
+              <option value="H">Nível H (30% — Logo)</option>
+            </select>
+          </div>
+          <button id="btn-apply-drawer-config" type="button" class="btn btn-sm btn-primary w-full">Aplicar Padrões no Estúdio</button>
+        </div>
+      </div>
+
+      <!-- Aba 3: Conta & Backup -->
+      <div id="drawer-pane-backup" class="hidden space-y-3 text-xs">
+        <div class="kf-card space-y-2.5">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">Exportação &amp; Restauração</h4>
+          <p style="color:var(--kf-text-secondary);">Exporte todos os QR Codes e métricas em JSON ou restaure um backup anterior.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-drawer-export-json" type="button" class="btn btn-sm btn-primary flex-1">Baixar Backup JSON</button>
+            <label for="input-drawer-import-json" class="btn btn-sm flex-1 text-center cursor-pointer">Importar JSON</label>
+            <input id="input-drawer-import-json" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="kf-card space-y-2.5">
+          <h4 class="font-bold" style="color:var(--kf-text-primary);">Sessão Atual</h4>
+          <p id="drawer-account-info" style="color:var(--kf-text-secondary);">Autenticação multiusuário ativa na VPS com sessão segura para PWA.</p>
+          <button id="btn-logout" type="button" class="hidden btn btn-sm w-full" style="color:#dc2626;border-color:rgba(239,68,68,0.35);">Sair da Conta</button>
+        </div>
+      </div>
+
+      <!-- Aba 4: Admin (Visível apenas para Superadmin) -->
+      <div id="drawer-pane-admin" class="hidden space-y-3 text-xs">
+        <div class="kf-card space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold" style="color:var(--kf-text-primary);">Usuários Cadastrados</h4>
+            <button id="btn-refresh-users" type="button" class="btn btn-sm">Atualizar</button>
+          </div>
+          <div id="admin-users-list" class="space-y-2">
+            <p style="color:var(--kf-text-tertiary);">Carregando usuários...</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+  </div>
+
+  <!-- ==================== TELA DE ACESSO (ENTRAR / CRIAR CONTA — PWA SAFE) ==================== -->
+  <div id="auth-gate" class="hidden auth-overlay" role="dialog" aria-modal="true" aria-label="Acesso ao Studio QR Code">
+    <div class="kf-card w-full max-w-sm space-y-5 shadow-lg" style="padding:24px;">
+      <div class="flex flex-col items-center text-center gap-2.5">
+        <div style="width:44px;height:44px;border-radius:10px;background:var(--kf-app-brand);" class="flex items-center justify-center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#09090b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="3" height="3"/><path d="M20.5 14v3h-3.5M14 20.5h6.5"/></svg>
+        </div>
+        <div>
+          <h2 class="text-lg tracking-tight"><span style="font-weight:900;color:var(--kf-text-primary);">Studio</span> <span style="font-weight:300;color:var(--kf-text-secondary);">QR</span></h2>
+          <p class="text-xs mt-0.5" style="color:var(--kf-text-secondary);">Entre na sua conta ou crie um acesso gratuito.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg" style="background:var(--kf-surface-subtle);border:0.8px solid var(--kf-border-subtle);">
+        <button id="auth-tab-login" type="button" class="btn btn-sm btn-primary w-full">Entrar</button>
+        <button id="auth-tab-register" type="button" class="btn btn-sm w-full" style="border:none;background:transparent;">Criar Conta</button>
+      </div>
+
+      <form id="auth-form" class="space-y-3" novalidate>
+        <div id="auth-field-name" class="hidden">
+          <label for="auth-name" class="block text-xs font-semibold mb-1" style="color:var(--kf-text-secondary);">Nome completo</label>
+          <input id="auth-name" type="text" autocomplete="name" placeholder="Seu nome" class="w-full px-3 py-2.5 rounded-lg text-sm" />
+        </div>
+        <div>
+          <label for="auth-email" class="block text-xs font-semibold mb-1" style="color:var(--kf-text-secondary);">E-mail</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="voce@empresa.com.br" class="w-full px-3 py-2.5 rounded-lg text-sm" required />
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold mb-1" style="color:var(--kf-text-secondary);">Senha</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-lg text-sm" required />
+        </div>
+        <div id="auth-error" class="hidden rounded-lg px-3 py-2 text-xs font-semibold badge-crit"></div>
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary w-full py-2.5 text-sm">Entrar no Estúdio</button>
+      </form>
+
+      <p class="text-[11px] text-center" style="color:var(--kf-text-tertiary);">© 2026 Desenvolvido por Heverton Eduardo Peres • Licença MIT</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /* ============================================================================
+     * 1. PURE JAVASCRIPT ISO/IEC 18004 QR CODE ENCODER (Byte Mode, V1-V14, L/M/Q/H)
+     *    Zero external CDN dependency — 100% deterministic and physically scannable
+     * ============================================================================ */
+    const QREncoder = (function () {
+      const EXP = new Uint8Array(512);
+      const LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        EXP[i] = x;
+        LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      function gfMul(a, b) {
+        return a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]];
+      }
+
+      function rsPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const factor = EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], factor);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function rsEncode(data, ecLen) {
+        const gen = rsPoly(ecLen);
+        const rem = new Uint8Array(ecLen);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ rem[0];
+          for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+          rem[ecLen - 1] = 0;
+          if (factor !== 0) {
+            for (let j = 0; j < ecLen; j++) {
+              rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+        }
+        return rem;
+      }
+
+      // Version table (V1..V14): [totalCodewords, ecPerBlock, g1Blocks, g1Data, g2Blocks, g2Data]
+      const EC_TABLE = {
+        L: [
+          null,
+          [26, 7, 1, 19, 0, 0],
+          [44, 10, 1, 34, 0, 0],
+          [70, 15, 1, 55, 0, 0],
+          [100, 20, 1, 80, 0, 0],
+          [134, 26, 1, 108, 0, 0],
+          [172, 18, 2, 68, 0, 0],
+          [196, 20, 2, 78, 0, 0],
+          [242, 24, 2, 97, 0, 0],
+          [292, 30, 2, 116, 0, 0],
+          [346, 18, 2, 68, 2, 69],
+          [404, 20, 4, 81, 0, 0],
+          [466, 24, 2, 92, 2, 93],
+          [532, 26, 4, 107, 0, 0],
+          [581, 30, 3, 115, 1, 116]
+        ],
+        M: [
+          null,
+          [26, 10, 1, 16, 0, 0],
+          [44, 16, 1, 28, 0, 0],
+          [70, 26, 1, 44, 0, 0],
+          [100, 18, 2, 32, 0, 0],
+          [134, 24, 2, 43, 0, 0],
+          [172, 16, 4, 27, 0, 0],
+          [196, 18, 4, 31, 0, 0],
+          [242, 22, 2, 38, 2, 39],
+          [292, 22, 3, 36, 2, 37],
+          [346, 26, 4, 43, 1, 44],
+          [404, 30, 1, 50, 4, 51],
+          [466, 22, 6, 36, 2, 37],
+          [532, 22, 8, 37, 1, 38],
+          [581, 24, 4, 40, 5, 41]
+        ],
+        Q: [
+          null,
+          [26, 13, 1, 13, 0, 0],
+          [44, 22, 1, 22, 0, 0],
+          [70, 18, 2, 17, 0, 0],
+          [100, 26, 2, 24, 0, 0],
+          [134, 18, 2, 15, 2, 16],
+          [172, 24, 4, 19, 0, 0],
+          [196, 18, 2, 14, 4, 15],
+          [242, 22, 4, 18, 2, 19],
+          [292, 20, 4, 16, 4, 17],
+          [346, 24, 6, 19, 2, 20],
+          [404, 28, 4, 22, 4, 23],
+          [466, 26, 4, 20, 6, 21],
+          [532, 24, 8, 20, 4, 21],
+          [581, 20, 11, 16, 5, 17]
+        ],
+        H: [
+          null,
+          [26, 17, 1, 9, 0, 0],
+          [44, 28, 1, 16, 0, 0],
+          [70, 22, 2, 13, 0, 0],
+          [100, 16, 4, 9, 0, 0],
+          [134, 22, 2, 11, 2, 12],
+          [172, 28, 4, 15, 0, 0],
+          [196, 26, 4, 13, 1, 14],
+          [242, 26, 4, 14, 2, 15],
+          [292, 24, 4, 12, 4, 13],
+          [346, 28, 6, 15, 2, 16],
+          [404, 24, 3, 12, 8, 13],
+          [466, 28, 7, 14, 4, 15],
+          [532, 22, 12, 11, 4, 12],
+          [581, 24, 11, 12, 5, 13]
+        ]
+      };
+
+      const ALIGN = [
+        [], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+        [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+        [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66]
+      ];
+
+      const EC_FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
+
+      function bchFormat(ecLevel, mask) {
+        const data = (EC_FORMAT_BITS[ecLevel] << 3) | mask;
+        let rem = data << 10;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+        }
+        return ((data << 10) | rem) ^ 0x5412;
+      }
+
+      function bchVersion(ver) {
+        let rem = ver << 12;
+        for (let i = 17; i >= 12; i--) {
+          if ((rem >> i) & 1) rem ^= 0x1f25 << (i - 12);
+        }
+        return (ver << 12) | rem;
+      }
+
+      function encode(text, ecLevel) {
+        const bytes = new TextEncoder().encode(text || 'https://qr.vpsconexao.org');
+        let level = EC_TABLE[ecLevel] ? ecLevel : 'M';
+        let ver = 0;
+        for (let v = 1; v <= 14; v++) {
+          const info = EC_TABLE[level][v];
+          const capBytes = info[2] * info[3] + info[4] * info[5];
+          const headerBits = 4 + (v < 10 ? 8 : 16);
+          if (headerBits + bytes.length * 8 <= capBytes * 8) {
+            ver = v;
+            break;
+          }
+        }
+        if (ver === 0) {
+          level = 'L';
+          ver = 14;
+        }
+
+        const info = EC_TABLE[level][ver];
+        const ecPerBlock = info[1];
+        const totalDataBytes = info[2] * info[3] + info[4] * info[5];
+
+        // Build bit buffer (Byte mode = 0100)
+        const bits = [];
+        function pushBits(val, len) {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        }
+        pushBits(0b0100, 4);
+        const countBits = ver < 10 ? 8 : 16;
+        const maxBytes = totalDataBytes - Math.ceil((4 + countBits) / 8);
+        const usedBytes = bytes.slice(0, maxBytes);
+        pushBits(usedBytes.length, countBits);
+        for (let i = 0; i < usedBytes.length; i++) pushBits(usedBytes[i], 8);
+
+        const totalDataBits = totalDataBytes * 8;
+        const term = Math.min(4, totalDataBits - bits.length);
+        for (let i = 0; i < term; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataCW.push(b);
+        }
+        const pads = [0xec, 0x11];
+        let pIdx = 0;
+        while (dataCW.length < totalDataBytes) {
+          dataCW.push(pads[pIdx & 1]);
+          pIdx++;
+        }
+
+        // Split blocks & RS encode
+        const dataBlocks = [];
+        const ecBlocks = [];
+        let offset = 0;
+        for (let i = 0; i < info[2]; i++) {
+          const blk = dataCW.slice(offset, offset + info[3]);
+          offset += info[3];
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecPerBlock));
+        }
+        for (let i = 0; i < info[4]; i++) {
+          const blk = dataCW.slice(offset, offset + info[5]);
+          offset += info[5];
+          dataBlocks.push(blk);
+          ecBlocks.push(rsEncode(blk, ecPerBlock));
+        }
+
+        // Interleave
+        const finalCW = [];
+        const maxDataLen = Math.max(info[3], info[5]);
+        for (let i = 0; i < maxDataLen; i++) {
+          for (let b = 0; b < dataBlocks.length; b++) {
+            if (i < dataBlocks[b].length) finalCW.push(dataBlocks[b][i]);
+          }
+        }
+        for (let i = 0; i < ecPerBlock; i++) {
+          for (let b = 0; b < ecBlocks.length; b++) {
+            finalCW.push(ecBlocks[b][i]);
+          }
+        }
+
+        const size = ver * 4 + 17;
+        const base = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+        function setFunc(r, c, val) {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            base[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        }
+
+        // Finder patterns + separators
+        function drawFinder(r0, c0) {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= size || c < 0 || c >= size) continue;
+              const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const dark = inOuter && (
+                dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+                (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+              );
+              setFunc(r, c, dark ? 1 : 0);
+            }
+          }
+        }
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        // Alignment patterns
+        const ap = ALIGN[ver];
+        for (let i = 0; i < ap.length; i++) {
+          for (let j = 0; j < ap.length; j++) {
+            const cr = ap[i], cc = ap[j];
+            if (isFunc[cr][cc]) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                setFunc(cr + dr, cc + dc, dark ? 1 : 0);
+              }
+            }
+          }
+        }
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          if (!isFunc[6][i]) setFunc(6, i, i % 2 === 0 ? 1 : 0);
+          if (!isFunc[i][6]) setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+        }
+
+        // Reserve format info areas & dark module
+        for (let i = 0; i < 9; i++) {
+          if (!isFunc[8][i]) setFunc(8, i, 0);
+          if (!isFunc[i][8]) setFunc(i, 8, 0);
+        }
+        for (let i = size - 8; i < size; i++) {
+          setFunc(8, i, 0);
+          setFunc(i, 8, 0);
+        }
+        setFunc(size - 8, 8, 1);
+
+        // Version info (V >= 7)
+        if (ver >= 7) {
+          const vb = bchVersion(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vb >> i) & 1;
+            const a = Math.floor(i / 3);
+            const b = size - 11 + (i % 3);
+            setFunc(a, b, bit);
+            setFunc(b, a, bit);
+          }
+        }
+
+        // Place data bits
+        const bitStream = [];
+        for (let i = 0; i < finalCW.length; i++) {
+          for (let b = 7; b >= 0; b--) bitStream.push((finalCW[i] >> b) & 1);
+        }
+        let bitIdx = 0;
+        let upward = true;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          for (let vert = 0; vert < size; vert++) {
+            const r = upward ? size - 1 - vert : vert;
+            for (let j = 0; j < 2; j++) {
+              const c = right - j;
+              if (!isFunc[r][c]) {
+                base[r][c] = bitIdx < bitStream.length ? bitStream[bitIdx++] : 0;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        // Evaluate all 8 masks
+        const maskFns = [
+          (r, c) => (r + c) % 2 === 0,
+          (r, c) => r % 2 === 0,
+          (r, c) => c % 3 === 0,
+          (r, c) => (r + c) % 3 === 0,
+          (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+          (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+          (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+          (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+        ];
+
+        function applyFormat(mat, fmt) {
+          for (let i = 0; i <= 5; i++) mat[8][i] = (fmt >> (14 - i)) & 1;
+          mat[8][7] = (fmt >> 8) & 1;
+          mat[8][8] = (fmt >> 7) & 1;
+          mat[7][8] = (fmt >> 6) & 1;
+          for (let i = 0; i <= 5; i++) mat[5 - i][8] = (fmt >> (5 - i)) & 1;
+          for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (fmt >> i) & 1;
+          for (let i = 0; i < 7; i++) mat[size - 1 - i][8] = (fmt >> (14 - i)) & 1;
+        }
+
+        function scoreMatrix(mat) {
+          let penalty = 0;
+          // N1: adjacent same color in row/col
+          for (let r = 0; r < size; r++) {
+            let runR = 1, runC = 1;
+            for (let c = 1; c < size; c++) {
+              if (mat[r][c] === mat[r][c - 1]) runR++;
+              else { if (runR >= 5) penalty += 3 + (runR - 5); runR = 1; }
+              if (mat[c][r] === mat[c - 1][r]) runC++;
+              else { if (runC >= 5) penalty += 3 + (runC - 5); runC = 1; }
+            }
+            if (runR >= 5) penalty += 3 + (runR - 5);
+            if (runC >= 5) penalty += 3 + (runC - 5);
+          }
+          // N2: 2x2 blocks
+          for (let r = 0; r < size - 1; r++) {
+            for (let c = 0; c < size - 1; c++) {
+              const v = mat[r][c];
+              if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) penalty += 3;
+            }
+          }
+          // N4: balance
+          let dark = 0;
+          for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mat[r][c]) dark++;
+          const pct = (dark * 100) / (size * size);
+          penalty += Math.floor(Math.abs(pct - 50) / 5) * 10;
+          return penalty;
+        }
+
+        let bestMat = null;
+        let bestScore = Infinity;
+        for (let m = 0; m < 8; m++) {
+          const mat = base.map((row, r) => {
+            const copy = new Uint8Array(size);
+            for (let c = 0; c < size; c++) {
+              copy[c] = isFunc[r][c] ? row[c] : (row[c] ^ (maskFns[m](r, c) ? 1 : 0));
+            }
+            return copy;
+          });
+          applyFormat(mat, bchFormat(level, m));
+          const sc = scoreMatrix(mat);
+          if (sc < bestScore) {
+            bestScore = sc;
+            bestMat = mat;
+          }
+        }
+
+        return { matrix: bestMat, size, version: ver, ecLevel: level };
+      }
+
+      return { encode };
+    })();
+
+    /* ============================================================================
+     * 2. GOOGLE DRIVE INTELLIGENCE PARSER
+     * ============================================================================ */
+    function parseGoogleDriveUrl(url) {
+      if (!url || typeof url !== 'string') return null;
+      const trimmed = url.trim();
+      if (!/(drive|docs)\.google\.com/i.test(trimmed)) return null;
+
+      let match;
+      // Folder
+      match = trimmed.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]{10,})/);
+      if (match) {
+        const id = match[1];
+        return {
+          isDrive: true,
+          resourceType: 'folder',
+          label: 'Pasta do Google Drive',
+          id,
+          previewUrl: `https://drive.google.com/embeddedfolderview?id=${id}#grid`,
+          directOpenUrl: `https://drive.google.com/drive/folders/${id}`,
+          downloadUrl: `https://drive.google.com/drive/folders/${id}`,
+          supportsAutoDownload: false
+        };
+      }
+      // Google Docs
+      match = trimmed.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (match) {
+        const id = match[1];
+        return {
+          isDrive: true,
+          resourceType: 'document',
+          label: 'Google Docs (PDF Automático)',
+          id,
+          previewUrl: `https://docs.google.com/document/d/${id}/preview`,
+          directOpenUrl: `https://docs.google.com/document/d/${id}/view`,
+          downloadUrl: `https://docs.google.com/document/d/${id}/export?format=pdf`,
+          supportsAutoDownload: true
+        };
+      }
+      // Google Sheets
+      match = trimmed.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (match) {
+        const id = match[1];
+        return {
+          isDrive: true,
+          resourceType: 'spreadsheet',
+          label: 'Google Sheets (PDF / XLSX)',
+          id,
+          previewUrl: `https://docs.google.com/spreadsheets/d/${id}/preview`,
+          directOpenUrl: `https://docs.google.com/spreadsheets/d/${id}/view`,
+          downloadUrl: `https://docs.google.com/spreadsheets/d/${id}/export?format=pdf`,
+          supportsAutoDownload: true
+        };
+      }
+      // Google Slides
+      match = trimmed.match(/docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (match) {
+        const id = match[1];
+        return {
+          isDrive: true,
+          resourceType: 'presentation',
+          label: 'Google Slides (PDF Automático)',
+          id,
+          previewUrl: `https://docs.google.com/presentation/d/${id}/preview`,
+          directOpenUrl: `https://docs.google.com/presentation/d/${id}/view`,
+          downloadUrl: `https://docs.google.com/presentation/d/${id}/export/pdf`,
+          supportsAutoDownload: true
+        };
+      }
+      // Standard File (/file/d/ID or ?id=ID)
+      match = trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/) ||
+              trimmed.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]{10,})/);
+      if (match) {
+        const id = match[1];
+        return {
+          isDrive: true,
+          resourceType: 'file',
+          label: 'Arquivo Google Drive (PDF / Técnico)',
+          id,
+          previewUrl: `https://drive.google.com/file/d/${id}/preview`,
+          directOpenUrl: `https://drive.google.com/file/d/${id}/view`,
+          downloadUrl: `https://drive.google.com/uc?export=download&id=${id}`,
+          supportsAutoDownload: true
+        };
+      }
+      return null;
+    }
+
+    function resolveTargetUrl(item) {
+      const drive = parseGoogleDriveUrl(item.destinationUrl);
+      if (item.encodeMode === 'dynamic') {
+        const base = (item.domain || 'https://qr.vpsconexao.org').replace(/\/+$/, '');
+        return `${base}/r/${item.slug || 'codigo'}`;
+      }
+      if (drive) {
+        if (item.driveMode === 'download' && drive.supportsAutoDownload) return drive.downloadUrl;
+        if (item.driveMode === 'preview') return drive.previewUrl;
+        return drive.directOpenUrl;
+      }
+      return item.destinationUrl || 'https://qr.vpsconexao.org';
+    }
+
+    /* ============================================================================
+     * 3. SVG VECTOR RENDERER & CONTRAST ENGINE
+     * ============================================================================ */
+    function hexToRgb(hex) {
+      const clean = (hex || '#000000').replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function relativeLuminance(hex) {
+      const [r, g, b] = hexToRgb(hex).map(v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function contrastRatio(hex1, hex2) {
+      const l1 = relativeLuminance(hex1);
+      const l2 = relativeLuminance(hex2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function isFinderCell(r, c, size) {
+      return (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+    }
+
+    function buildQrSvg(config, encodedText) {
+      const qr = QREncoder.encode(encodedText, config.ecLevel || 'M');
+      const { matrix, size } = qr;
+      const quiet = Number(config.quietZone ?? 4);
+      const fg = config.fgColor || '#09090b';
+      const bg = config.bgColor || '#ffffff';
+      const moduleStyle = config.moduleStyle || 'square';
+      const eyeStyle = config.eyeStyle || 'square';
+      const frame = config.frame || 'none';
+      const frameText = (config.frameText || 'ESCANEIE PARA ACESSAR').toUpperCase();
+      const logoDataUrl = config.logoDataUrl || '';
+
+      const cell = 10;
+      const qrSpan = (size + quiet * 2) * cell;
+      const padX = frame === 'tech-card' ? 36 : (frame === 'bottom-pill' ? 18 : 0);
+      const padTop = frame === 'tech-card' ? 44 : (frame === 'bottom-pill' ? 18 : 0);
+      const padBottom = frame === 'tech-card' ? 76 : (frame === 'bottom-pill' ? 68 : 0);
+      const totalW = qrSpan + padX * 2;
+      const totalH = qrSpan + padTop + padBottom;
+
+      const ox = padX + quiet * cell;
+      const oy = padTop + quiet * cell;
+
+      // Logo safe zone (center 22% when logo present)
+      const logoFrac = logoDataUrl ? 0.22 : 0;
+      const logoClearMin = Math.floor(size * (0.5 - logoFrac / 2));
+      const logoClearMax = Math.ceil(size * (0.5 + logoFrac / 2));
+
+      let shapes = [];
+
+      // Frame container
+      if (frame === 'tech-card') {
+        shapes.push(`<rect x="2" y="2" width="${totalW - 4}" height="${totalH - 4}" rx="22" fill="${bg}" stroke="${fg}" stroke-width="4"/>`);
+        shapes.push(`<text x="${totalW / 2}" y="28" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="${fg}">${escapeXml((config.title || 'MATERIAL TÉCNICO').slice(0, 34).toUpperCase())}</text>`);
+      } else if (frame === 'bottom-pill') {
+        shapes.push(`<rect x="2" y="2" width="${totalW - 4}" height="${totalH - 4}" rx="20" fill="${bg}" stroke="${fg}" stroke-width="3"/>`);
+      } else {
+        shapes.push(`<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="${bg}"/>`);
+      }
+
+      // Draw 3 Finder Eyes cleanly
+      function drawEye(r0, c0) {
+        const x = ox + c0 * cell;
+        const y = oy + r0 * cell;
+        const w = 7 * cell;
+        const inner = 3 * cell;
+        if (eyeStyle === 'circle') {
+          shapes.push(`<circle cx="${x + w / 2}" cy="${y + w / 2}" r="${w / 2 - cell / 2}" fill="none" stroke="${fg}" stroke-width="${cell}"/>`);
+          shapes.push(`<circle cx="${x + w / 2}" cy="${y + w / 2}" r="${inner / 2}" fill="${fg}"/>`);
+        } else if (eyeStyle === 'rounded') {
+          shapes.push(`<rect x="${x + cell / 2}" y="${y + cell / 2}" width="${w - cell}" height="${w - cell}" rx="${cell * 1.4}" fill="none" stroke="${fg}" stroke-width="${cell}"/>`);
+          shapes.push(`<rect x="${x + 2 * cell}" y="${y + 2 * cell}" width="${inner}" height="${inner}" rx="${cell * 0.7}" fill="${fg}"/>`);
+        } else {
+          shapes.push(`<rect x="${x + cell / 2}" y="${y + cell / 2}" width="${w - cell}" height="${w - cell}" fill="none" stroke="${fg}" stroke-width="${cell}"/>`);
+          shapes.push(`<rect x="${x + 2 * cell}" y="${y + 2 * cell}" width="${inner}" height="${inner}" fill="${fg}"/>`);
+        }
+      }
+      drawEye(0, 0);
+      drawEye(0, size - 7);
+      drawEye(size - 7, 0);
+
+      // Draw Data Modules
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!matrix[r][c] || isFinderCell(r, c, size)) continue;
+          if (logoDataUrl && r >= logoClearMin && r <= logoClearMax && c >= logoClearMin && c <= logoClearMax) continue;
+          const x = ox + c * cell;
+          const y = oy + r * cell;
+          if (moduleStyle === 'dots') {
+            shapes.push(`<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="${cell * 0.42}" fill="${fg}"/>`);
+          } else if (moduleStyle === 'rounded') {
+            shapes.push(`<rect x="${x + 0.6}" y="${y + 0.6}" width="${cell - 1.2}" height="${cell - 1.2}" rx="2.8" fill="${fg}"/>`);
+          } else if (moduleStyle === 'diamond') {
+            const cx = x + cell / 2, cy = y + cell / 2, d = cell * 0.48;
+            shapes.push(`<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" fill="${fg}"/>`);
+          } else {
+            shapes.push(`<rect x="${x}" y="${y}" width="${cell + 0.15}" height="${cell + 0.15}" fill="${fg}"/>`);
+          }
+        }
+      }
+
+      // Optional Logo in Center
+      if (logoDataUrl) {
+        const lSize = size * cell * 0.21;
+        const lx = ox + (size * cell - lSize) / 2;
+        const ly = oy + (size * cell - lSize) / 2;
+        shapes.push(`<rect x="${lx - 5}" y="${ly - 5}" width="${lSize + 10}" height="${lSize + 10}" rx="10" fill="${bg}"/>`);
+        shapes.push(`<image href="${logoDataUrl}" x="${lx}" y="${ly}" width="${lSize}" height="${lSize}" preserveAspectRatio="xMidYMid meet"/>`);
+      }
+
+      // Bottom CTA Badge
+      if (frame === 'bottom-pill' || frame === 'tech-card') {
+        const pillW = Math.min(totalW - 36, Math.max(200, frameText.length * 10.5 + 36));
+        const pillH = 38;
+        const px = (totalW - pillW) / 2;
+        const py = totalH - pillH - 18;
+        shapes.push(`<rect x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="10" fill="${fg}"/>`);
+        shapes.push(`<text x="${totalW / 2}" y="${py + 24}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="800" letter-spacing="1.2" fill="${bg}">${escapeXml(frameText)}</text>`);
+      }
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" role="img" aria-label="QR Code ${escapeXml(config.title || '')}">${shapes.join('')}</svg>`;
+      return { svg, size, version: qr.version, ecLevel: qr.ecLevel, width: totalW, height: totalH };
+    }
+
+    function escapeXml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================================
+     * 4. STATE, SAMPLE TECHNICAL DATA & PERSISTENCE
+     * ============================================================================ */
+    const STORAGE_KEY = 'qr_studio_pro_v1';
+
+    function createInitialState() {
+      const now = Date.now();
+      const day = 86400000;
+      const items = [
+        {
+          id: 'qr_1',
+          title: 'Manual Técnico — Bomba Hidráulica X200',
+          destinationUrl: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view?usp=sharing',
+          category: 'drive',
+          driveMode: 'modal',
+          domain: 'https://qr.vpsconexao.org',
+          slug: 'manual-x200',
+          encodeMode: 'dynamic',
+          fgColor: '#09090b',
+          bgColor: '#ffffff',
+          moduleStyle: 'rounded',
+          eyeStyle: 'rounded',
+          ecLevel: 'H',
+          quietZone: 4,
+          frame: 'bottom-pill',
+          frameText: 'MANUAL TÉCNICO PDF',
+          logoDataUrl: '',
+          active: true,
+          createdAt: new Date(now - 12 * day).toISOString()
+        },
+        {
+          id: 'qr_2',
+          title: 'Ficha Técnica — Download Direto',
+          destinationUrl: 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view?usp=sharing',
+          category: 'drive',
+          driveMode: 'download',
+          domain: 'https://qr.vpsconexao.org',
+          slug: 'ficha-x200-dl',
+          encodeMode: 'dynamic',
+          fgColor: '#1e3a8a',
+          bgColor: '#ffffff',
+          moduleStyle: 'square',
+          eyeStyle: 'square',
+          ecLevel: 'M',
+          quietZone: 4,
+          frame: 'tech-card',
+          frameText: 'BAIXAR FICHA DIRETO',
+          logoDataUrl: '',
+          active: true,
+          createdAt: new Date(now - 9 * day).toISOString()
+        },
+        {
+          id: 'qr_3',
+          title: 'Pasta CAD & Esquemas Elétricos (Drive)',
+          destinationUrl: 'https://drive.google.com/drive/folders/1A2B3C4D5E6F7G8H9I0J_CAD_TECH',
+          category: 'drive',
+          driveMode: 'preview',
+          domain: 'https://qr.vpsconexao.org',
+          slug: 'pasta-cad-2026',
+          encodeMode: 'dynamic',
+          fgColor: '#064e3b',
+          bgColor: '#ffffff',
+          moduleStyle: 'dots',
+          eyeStyle: 'circle',
+          ecLevel: 'Q',
+          quietZone: 4,
+          frame: 'bottom-pill',
+          frameText: 'ABRIR PASTA TÉCNICA',
+          logoDataUrl: '',
+          active: true,
+          createdAt: new Date(now - 7 * day).toISOString()
+        },
+        {
+          id: 'qr_4',
+          title: 'Instagram Oficial — Engenharia',
+          destinationUrl: 'https://instagram.com/suaempresa.engenharia',
+          category: 'social',
+          driveMode: 'modal',
+          domain: 'https://qr.vpsconexao.org',
+          slug: 'ig-oficial',
+          encodeMode: 'dynamic',
+          fgColor: '#09090b',
+          bgColor: '#ffffff',
+          moduleStyle: 'rounded',
+          eyeStyle: 'circle',
+          ecLevel: 'M',
+          quietZone: 4,
+          frame: 'bottom-pill',
+          frameText: 'SIGA NO INSTAGRAM',
+          logoDataUrl: '',
+          active: true,
+          createdAt: new Date(now - 5 * day).toISOString()
+        }
+      ];
+
+      // Seed realistic initial telemetry across the last 14 days
+      const logs = [];
+      const devicePool = [
+        { device: 'iOS', os: 'iOS 18', browser: 'Safari Mobile' },
+        { device: 'Android', os: 'Android 15', browser: 'Chrome Mobile' },
+        { device: 'Android', os: 'Android 14', browser: 'Samsung Internet' },
+        { device: 'Desktop', os: 'Windows 11', browser: 'Chrome' }
+      ];
+      const seeds = [
+        { qrId: 'qr_1', count: 28, actions: ['drive_view', 'drive_download', 'drive_download', 'drive_view'] },
+        { qrId: 'qr_2', count: 19, actions: ['drive_download'] },
+        { qrId: 'qr_3', count: 14, actions: ['drive_view'] },
+        { qrId: 'qr_4', count: 22, actions: ['redirect'] }
+      ];
+      let seq = 1;
+      seeds.forEach(s => {
+        for (let i = 0; i < s.count; i++) {
+          const d = devicePool[(seq + i) % devicePool.length];
+          const daysAgo = (seq * 3 + i * 5) % 14;
+          const hoursAgo = (seq * 7 + i) % 20;
+          logs.push({
+            id: 'log_' + (seq++),
+            qrId: s.qrId,
+            timestamp: new Date(now - daysAgo * day - hoursAgo * 3600000).toISOString(),
+            device: d.device,
+            os: d.os,
+            browser: d.browser,
+            action: s.actions[i % s.actions.length],
+            visitorHash: 'v_' + ((seq * 13) % 41)
+          });
+        }
+      });
+      logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      return { items, logs };
+    }
+
+    let state = loadState();
+    let editingId = null;
+    let activeDriveMode = 'modal';
+    let currentLogoDataUrl = '';
+    let simTargetItem = null;
+    let simDevice = 'iOS';
+    let pendingDeleteId = null;
+    let charts = { timeline: null, devices: null, actions: null };
+    let libraryPage = 1;
+    let logPage = 1;
+    let lastDecodedPayload = '';
+
+    function calcLibraryPageSize() {
+      const h = window.innerHeight || 800;
+      const isMobile = window.innerWidth < 768;
+      if (isMobile) return Math.max(3, Math.floor((h - 260) / 170));
+      const rows = Math.max(2, Math.floor((h - 240) / 210));
+      const cols = window.innerWidth >= 1280 ? 3 : 2;
+      return rows * cols;
+    }
+
+    function calcLogPageSize() {
+      const h = window.innerHeight || 800;
+      return Math.max(5, Math.floor((h - 320) / 42));
+    }
+
+    async function decodeQrImageFile(file) {
+      const imgUrl = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = reject;
+          el.src = imgUrl;
+        });
+
+        // Pass 1: Native BarcodeDetector when available
+        if (typeof window.BarcodeDetector === 'function') {
+          try {
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await detector.detect(img);
+            if (codes && codes.length > 0 && codes[0].rawValue) return codes[0].rawValue;
+          } catch (e) {}
+        }
+
+        // Pass 2: jsQR on offscreen canvas (normal + high-contrast pass)
+        if (typeof window.jsQR === 'function') {
+          const maxDim = 1400;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          let imgData = ctx.getImageData(0, 0, w, h);
+          let found = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (found && found.data) return found.data;
+
+          // High-contrast threshold pass for photos of printed paper
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const v = lum > 145 ? 255 : 0;
+            d[i] = d[i + 1] = d[i + 2] = v;
+          }
+          found = window.jsQR(d, w, h, { inversionAttempts: 'attemptBoth' });
+          if (found && found.data) return found.data;
+        }
+        return null;
+      } finally {
+        URL.revokeObjectURL(imgUrl);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items) && Array.isArray(parsed.logs)) return parsed;
+        }
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    /* ============================================================================
+     * 5. STUDIO LOGIC & LIVE RENDERING
+     * ============================================================================ */
+    const els = {
+      url: document.getElementById('input-url'),
+      title: document.getElementById('input-title'),
+      category: document.getElementById('input-category'),
+      domain: document.getElementById('input-domain'),
+      slug: document.getElementById('input-slug'),
+      encodeMode: document.getElementById('select-encode-mode'),
+      fg: document.getElementById('input-fg'),
+      bg: document.getElementById('input-bg'),
+      moduleStyle: document.getElementById('select-module'),
+      eyeStyle: document.getElementById('select-eye'),
+      ecLevel: document.getElementById('select-ec'),
+      quietZone: document.getElementById('input-quiet'),
+      frame: document.getElementById('select-frame'),
+      frameText: document.getElementById('input-frame-text')
+    };
+
+    function randomSlug() {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let s = '';
+      for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+      return s;
+    }
+
+    function getStudioConfig() {
+      return {
+        id: editingId || ('qr_' + Date.now()),
+        title: els.title.value.trim() || 'QR Code Técnico',
+        destinationUrl: els.url.value.trim() || 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view',
+        category: els.category.value,
+        driveMode: activeDriveMode,
+        domain: els.domain.value.trim() || 'https://qr.vpsconexao.org',
+        slug: (els.slug.value.trim() || 'item-01').toLowerCase().replace(/[^a-z0-9-_]/g, ''),
+        encodeMode: els.encodeMode.value,
+        fgColor: els.fg.value,
+        bgColor: els.bg.value,
+        moduleStyle: els.moduleStyle.value,
+        eyeStyle: els.eyeStyle.value,
+        ecLevel: els.ecLevel.value,
+        quietZone: Number(els.quietZone.value),
+        frame: els.frame.value,
+        frameText: els.frameText.value.trim() || 'ESCANEIE PARA ACESSAR',
+        logoDataUrl: currentLogoDataUrl,
+        active: true
+      };
+    }
+
+    function updateStudioPreview() {
+      const cfg = getStudioConfig();
+      const drive = parseGoogleDriveUrl(cfg.destinationUrl);
+
+      // Update Drive Engine visibility
+      const drivePanel = document.getElementById('drive-engine-panel');
+      const folderNotice = document.getElementById('drive-folder-notice');
+      if (drive) {
+        drivePanel.classList.remove('hidden');
+        document.getElementById('drive-detected-meta').textContent = `Tipo: ${drive.label} • ID: ${drive.id.slice(0, 14)}...`;
+        if (drive.resourceType === 'folder') folderNotice.classList.remove('hidden');
+        else folderNotice.classList.add('hidden');
+      } else {
+        drivePanel.classList.add('hidden');
+      }
+
+      // Contrast check
+      const ratio = contrastRatio(cfg.fgColor, cfg.bgColor);
+      const badge = document.getElementById('contrast-badge');
+      document.getElementById('label-fg').textContent = cfg.fgColor.toUpperCase();
+      document.getElementById('label-bg').textContent = cfg.bgColor.toUpperCase();
+      document.getElementById('label-quiet').textContent = cfg.quietZone;
+
+      if (ratio >= 7) {
+        badge.textContent = `Contraste ${ratio.toFixed(1)}:1 (AAA)`;
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold badge-ok';
+      } else if (ratio >= 4.5) {
+        badge.textContent = `Contraste ${ratio.toFixed(1)}:1 (AA)`;
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold badge-warn';
+      } else {
+        badge.textContent = `Baixo Contraste ${ratio.toFixed(1)}:1`;
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold badge-crit';
+      }
+
+      // Render SVG QR
+      const encoded = resolveTargetUrl(cfg);
+      const rendered = buildQrSvg(cfg, encoded);
+      const container = document.getElementById('qr-svg-container');
+      container.innerHTML = rendered.svg;
+      const svgEl = container.querySelector('svg');
+      if (svgEl) {
+        svgEl.style.width = '100%';
+        svgEl.style.height = 'auto';
+        svgEl.style.maxHeight = '320px';
+      }
+      document.getElementById('encoded-url-readout').textContent = encoded;
+      document.getElementById('qr-tech-specs').textContent = `Matriz: ${rendered.size}×${rendered.size} (v${rendered.version}) • EC: ${rendered.ecLevel} • Vetor SVG + 300 DPI`;
+
+      // Update inline mobile modal preview
+      renderMobileScreenContent(document.getElementById('inline-mobile-preview-content'), cfg, false);
+    }
+
+    function renderMobileScreenContent(targetEl, item, interactive) {
+      const drive = parseGoogleDriveUrl(item.destinationUrl);
+      if (drive) {
+        if (item.driveMode === 'modal') {
+          targetEl.innerHTML = `
+            <div class="text-center space-y-2">
+              <div class="w-11 h-11 mx-auto rounded-2xl badge-ok flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">${escapeXml(drive.label)}</span>
+              <h4 class="text-sm font-bold text-zinc-950 dark:text-zinc-50 leading-snug">${escapeXml(item.title)}</h4>
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400">Escolha como deseja abrir este material no seu dispositivo:</p>
+            </div>
+            <div class="space-y-2 pt-1">
+              <button type="button" data-sim-action="drive_view" class="sim-action-btn w-full py-2.5 px-3 rounded-xl btn-kraften-primary text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Visualizar agora</span>
+              </button>
+              ${drive.supportsAutoDownload ? `
+              <button type="button" data-sim-action="drive_download" class="sim-action-btn w-full py-2.5 px-3 rounded-xl border-2 border-zinc-900 dark:border-zinc-200 text-zinc-950 dark:text-zinc-50 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Baixar arquivo</span>
+              </button>` : `
+              <button type="button" data-sim-action="drive_view" class="sim-action-btn w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-white/20 text-zinc-900 dark:text-zinc-100 text-xs font-bold">
+                Abrir pasta no Google Drive
+              </button>`}
+            </div>
+            <div id="sim-action-feedback" class="hidden rounded-xl p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200"></div>
+          `;
+        } else if (item.driveMode === 'download') {
+          targetEl.innerHTML = `
+            <div class="text-center space-y-2.5">
+              <div class="w-11 h-11 mx-auto rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <h4 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">Download Automático</h4>
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400">O arquivo <strong>${escapeXml(item.title)}</strong> inicia o download imediatamente ao escanear.</p>
+              <button type="button" data-sim-action="drive_download" class="sim-action-btn w-full py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Confirmar / Testar Download</button>
+              <div id="sim-action-feedback" class="hidden rounded-xl p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200"></div>
+            </div>
+          `;
+        } else {
+          targetEl.innerHTML = `
+            <div class="text-center space-y-2.5">
+              <div class="w-11 h-11 mx-auto rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <h4 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">Visualização Direta</h4>
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400">Redireciona instantaneamente para o leitor limpo do Google Drive sem menus de edição.</p>
+              <button type="button" data-sim-action="drive_view" class="sim-action-btn w-full py-2.5 px-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Abrir Visualização Limpa</button>
+              <div id="sim-action-feedback" class="hidden rounded-xl p-2.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-[11px] text-blue-900 dark:text-blue-200"></div>
+            </div>
+          `;
+        }
+      } else {
+        targetEl.innerHTML = `
+          <div class="text-center space-y-2.5">
+            <div class="w-11 h-11 mx-auto rounded-2xl bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 flex items-center justify-center">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </div>
+            <h4 class="text-sm font-bold text-zinc-950 dark:text-zinc-50">${escapeXml(item.title)}</h4>
+            <p class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400 break-all">${escapeXml(item.destinationUrl)}</p>
+            <button type="button" data-sim-action="redirect" class="sim-action-btn w-full py-2.5 px-3 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-bold">Registrar Acesso &amp; Abrir Link</button>
+            <div id="sim-action-feedback" class="hidden rounded-xl p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-900 dark:text-emerald-200"></div>
+          </div>
+        `;
+      }
+
+      if (interactive) {
+        targetEl.querySelectorAll('.sim-action-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-sim-action');
+            recordScanEvent(item, simDevice, action);
+            const fb = targetEl.querySelector('#sim-action-feedback');
+            const targetLink = drive
+              ? (action === 'drive_download' ? drive.downloadUrl : drive.previewUrl)
+              : item.destinationUrl;
+            const actionLabel = action === 'drive_download' ? 'Download no Drive' : (action === 'drive_view' ? 'Visualização no Drive' : 'Redirecionamento');
+            fb.innerHTML = `
+              <p class="font-bold">Métrica registrada (${simDevice} • ${actionLabel})</p>
+              <a href="${escapeXml(targetLink)}" target="_blank" rel="noopener noreferrer" class="underline font-mono break-all mt-1 inline-block">Abrir destino real em nova aba</a>
+            `;
+            fb.classList.remove('hidden');
+            showToast(`Escaneamento registrado: ${simDevice} (${actionLabel})`);
+          });
+        });
+      }
+    }
+
+    /* ============================================================================
+     * 6. EXPORTS (VECTOR SVG & 300 DPI PNG)
+     * ============================================================================ */
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportQrAsSvg(item) {
+      const rendered = buildQrSvg(item, resolveTargetUrl(item));
+      const blob = new Blob([rendered.svg], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, `${item.slug || 'qrcode'}.svg`);
+      showToast(`Vetor ${item.slug || 'qrcode'}.svg exportado.`);
+    }
+
+    function exportQrAsPng300Dpi(item) {
+      const rendered = buildQrSvg(item, resolveTargetUrl(item));
+      const img = new Image();
+      const svgBlob = new Blob([rendered.svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const scale = 4; // High-resolution 300 DPI equivalent (~1400px+)
+        const canvas = document.createElement('canvas');
+        canvas.width = rendered.width * scale;
+        canvas.height = rendered.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = item.bgColor || '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(blob => {
+          if (blob) {
+            downloadBlob(blob, `${item.slug || 'qrcode'}-300dpi.png`);
+            showToast(`PNG 300 DPI (${canvas.width}×${canvas.height}px) exportado.`);
+          }
+        }, 'image/png');
+      };
+      img.src = url;
+    }
+
+    /* ============================================================================
+     * 7. LIBRARY CRUD & 3-VARIANT GENERATOR
+     * ============================================================================ */
+    function renderLibrary() {
+      const grid = document.getElementById('library-grid');
+      const query = (document.getElementById('library-search').value || '').toLowerCase();
+      const catFilter = document.getElementById('library-filter').value;
+      document.getElementById('badge-library-count').textContent = state.items.length;
+
+      const filtered = state.items.filter(item => {
+        if (catFilter !== 'all' && item.category !== catFilter) return false;
+        if (query) {
+          const hay = `${item.title} ${item.slug} ${item.destinationUrl}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const pagBox = document.getElementById('library-pagination');
+      if (filtered.length === 0) {
+        if (pagBox) pagBox.classList.add('hidden');
+        grid.innerHTML = `<div class="col-span-full surface-card rounded-2xl p-10 text-center text-xs" style="color:var(--kf-text-secondary);">Nenhum QR Code encontrado para este filtro.</div>`;
+        return;
+      }
+      const perPage = calcLibraryPageSize();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (libraryPage > totalPages) libraryPage = totalPages;
+      if (libraryPage < 1) libraryPage = 1;
+      const pageItems = filtered.slice((libraryPage - 1) * perPage, libraryPage * perPage);
+      if (pagBox) {
+        pagBox.classList.toggle('hidden', totalPages <= 1);
+        document.getElementById('label-lib-page').textContent = `Página ${libraryPage} de ${totalPages}`;
+        document.getElementById('btn-lib-prev').disabled = libraryPage <= 1;
+        document.getElementById('btn-lib-next').disabled = libraryPage >= totalPages;
+      }
+
+      grid.innerHTML = pageItems.map(item => {
+        const scans = state.logs.filter(l => l.qrId === item.id).length;
+        const drive = parseGoogleDriveUrl(item.destinationUrl);
+        const modeBadge = drive
+          ? (item.driveMode === 'modal' ? 'Drive: Modal' : item.driveMode === 'download' ? 'Drive: Download' : 'Drive: Visualizar')
+          : (item.category === 'social' ? 'Rede Social' : 'Link Técnico');
+        const thumbSvg = buildQrSvg({ ...item, frame: 'none', quietZone: 2 }, resolveTargetUrl(item)).svg;
+
+        return `
+          <article class="surface-card rounded-2xl p-4 flex flex-col justify-between gap-3.5 shadow-sm">
+            <div class="flex gap-3.5 items-start">
+              <div class="w-20 h-20 rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white p-1.5 shrink-0 flex items-center justify-center overflow-hidden">
+                ${thumbSvg.replace('<svg ', '<svg class="w-full h-full" ')}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold badge-ok">${escapeXml(modeBadge)}</span>
+                  <span class="text-[11px] font-mono font-bold text-zinc-700 dark:text-zinc-300">${scans} scans</span>
+                </div>
+                <h3 class="text-sm font-bold text-zinc-950 dark:text-zinc-50 truncate" title="${escapeXml(item.title)}">${escapeXml(item.title)}</h3>
+                <p class="text-[11px] font-mono text-zinc-600 dark:text-zinc-400 truncate">/r/${escapeXml(item.slug)}</p>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <span class="w-2 h-2 rounded-full ${item.active ? 'bg-emerald-500' : 'bg-zinc-400'}"></span>
+                  <span class="text-[11px] font-semibold ${item.active ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-500'}">${item.active ? 'Ativo' : 'Pausado'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-slate-200 dark:border-white/[0.07]">
+              <button type="button" data-action="sim" data-id="${item.id}" class="lib-action-btn btn-kraften-primary py-1.5 rounded-lg text-[11px] font-bold">Simular</button>
+              <button type="button" data-action="edit" data-id="${item.id}" class="lib-action-btn py-1.5 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-white/[0.14] hover:bg-slate-100 dark:hover:bg-zinc-800">Editar</button>
+              <button type="button" data-action="svg" data-id="${item.id}" class="lib-action-btn py-1.5 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-white/[0.14] hover:bg-slate-100 dark:hover:bg-zinc-800">SVG</button>
+              <button type="button" data-action="toggle" data-id="${item.id}" class="lib-action-btn py-1.5 rounded-lg text-[11px] font-semibold border border-slate-300 dark:border-white/[0.14] hover:bg-slate-100 dark:hover:bg-zinc-800">${item.active ? 'Pausar' : 'Ativar'}</button>
+            </div>
+            <div class="flex justify-between items-center text-[11px]">
+              <span class="text-zinc-500 dark:text-zinc-400 font-mono truncate max-w-[200px]">${escapeXml(item.destinationUrl)}</span>
+              <button type="button" data-action="delete" data-id="${item.id}" class="lib-action-btn text-red-600 dark:text-red-400 font-semibold hover:underline">Excluir</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.lib-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          const action = btn.getAttribute('data-action');
+          const item = state.items.find(x => x.id === id);
+          if (!item) return;
+
+          if (action === 'sim') openSimulator(item);
+          else if (action === 'edit') loadItemIntoStudio(item);
+          else if (action === 'svg') exportQrAsSvg(item);
+          else if (action === 'toggle') {
+            item.active = !item.active;
+            persistState();
+            if (typeof window.__serverSaveItem === 'function') window.__serverSaveItem(item);
+            renderLibrary();
+            showToast(`QR Code ${item.active ? 'ativado' : 'pausado'}.`);
+          } else if (action === 'delete') {
+            pendingDeleteId = item.id;
+            document.getElementById('delete-confirm-text').textContent = `Tem certeza que deseja excluir "${item.title}"? Todos os escaneamentos registrados para este QR Code também serão removidos.`;
+            document.getElementById('modal-confirm-delete').classList.remove('hidden');
+          }
+        });
+      });
+    }
+
+    function loadItemIntoStudio(item) {
+      editingId = item.id;
+      els.url.value = item.destinationUrl;
+      els.title.value = item.title;
+      els.category.value = item.category;
+      els.domain.value = item.domain;
+      els.slug.value = item.slug;
+      els.encodeMode.value = item.encodeMode;
+      els.fg.value = item.fgColor;
+      els.bg.value = item.bgColor;
+      els.moduleStyle.value = item.moduleStyle;
+      els.eyeStyle.value = item.eyeStyle;
+      els.ecLevel.value = item.ecLevel;
+      els.quietZone.value = item.quietZone;
+      els.frame.value = item.frame;
+      els.frameText.value = item.frameText;
+      currentLogoDataUrl = item.logoDataUrl || '';
+      setDriveModeUI(item.driveMode || 'modal');
+
+      document.getElementById('edit-mode-banner').classList.remove('hidden');
+      document.getElementById('btn-save-qr-label').textContent = 'Salvar Alterações Dinâmicas';
+      switchTab('studio');
+      updateStudioPreview();
+    }
+
+    function clearEditMode() {
+      editingId = null;
+      document.getElementById('edit-mode-banner').classList.add('hidden');
+      document.getElementById('btn-save-qr-label').textContent = 'Salvar QR Code na Biblioteca';
+    }
+
+    let generatedVariants = [];
+    function openVariantsModal() {
+      const baseCfg = getStudioConfig();
+      const drive = parseGoogleDriveUrl(baseCfg.destinationUrl);
+      if (!drive) {
+        showToast('Cole um link válido do Google Drive primeiro.');
+        return;
+      }
+      const modes = [
+        { mode: 'modal', suffix: 'modal', label: 'Modal Universal', cta: 'ESCOLHER VER OU BAIXAR', desc: 'Abre escolha limpa em iOS, Android e Desktop.' },
+        { mode: 'download', suffix: 'download', label: 'Download Automático', cta: 'BAIXAR ARQUIVO DIRETO', desc: drive.supportsAutoDownload ? 'Dispara download direto do arquivo.' : 'Pastas abrem no Drive (ZIP direto indisponível).' },
+        { mode: 'preview', suffix: 'visualizar', label: 'Apenas Visualização', cta: 'VISUALIZAR MATERIAL', desc: 'Leitura limpa em tela cheia sem edição.' }
+      ];
+      const baseSlug = (baseCfg.slug || 'drive-doc').replace(/-(modal|download|visualizar)$/, '');
+      generatedVariants = modes.map((m, idx) => ({
+        ...baseCfg,
+        id: 'qr_' + (Date.now() + idx),
+        title: `${baseCfg.title} (${m.label})`,
+        slug: `${baseSlug}-${m.suffix}`,
+        driveMode: m.mode,
+        frameText: m.cta,
+        createdAt: new Date().toISOString()
+      }));
+
+      const grid = document.getElementById('variants-grid');
+      grid.innerHTML = generatedVariants.map((v, idx) => {
+        const rendered = buildQrSvg(v, resolveTargetUrl(v));
+        return `
+          <div class="subtle-box rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold badge-ok">${modes[idx].label}</span>
+            <div class="w-44 bg-white rounded-xl p-2 border border-slate-200">${rendered.svg.replace('<svg ', '<svg class="w-full h-auto" ')}</div>
+            <div class="space-y-0.5">
+              <p class="text-[11px] font-mono font-bold text-zinc-900 dark:text-zinc-100">/r/${escapeXml(v.slug)}</p>
+              <p class="text-[11px] text-zinc-600 dark:text-zinc-400">${modes[idx].desc}</p>
+            </div>
+            <button type="button" data-var-idx="${idx}" class="var-dl-btn w-full py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-white/[0.14] hover:bg-white dark:hover:bg-zinc-800">Baixar SVG</button>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.var-dl-btn').forEach(btn => {
+        btn.addEventListener('click', () => exportQrAsSvg(generatedVariants[Number(btn.getAttribute('data-var-idx'))]));
+      });
+      document.getElementById('modal-variants').classList.remove('hidden');
+    }
+
+    /* ============================================================================
+     * 8. ANALYTICS & SIMULATOR
+     * ============================================================================ */
+    function recordScanEvent(item, device, action) {
+      const osMap = { iOS: 'iOS 18', Android: 'Android 15', Desktop: 'Windows 11' };
+      const brMap = { iOS: 'Safari Mobile', Android: 'Chrome Mobile', Desktop: 'Chrome' };
+      // Ensure item exists in library if simulating unsaved studio item
+      let targetId = item.id;
+      if (!state.items.some(x => x.id === targetId)) {
+        const saved = { ...item, createdAt: new Date().toISOString() };
+        state.items.unshift(saved);
+        targetId = saved.id;
+      }
+      state.logs.unshift({
+        id: 'log_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+        qrId: targetId,
+        timestamp: new Date().toISOString(),
+        device,
+        os: osMap[device] || 'Outro',
+        browser: brMap[device] || 'Navegador',
+        action,
+        visitorHash: 'v_' + Math.floor(Math.random() * 9999)
+      });
+      persistState();
+      renderLibrary();
+      renderAnalytics();
+    }
+
+    function openSimulator(item) {
+      simTargetItem = item;
+      document.getElementById('sim-status-url').textContent = (item.domain || 'qr.vpsconexao.org').replace(/^https?:\/\//, '') + '/r/' + item.slug;
+      renderMobileScreenContent(document.getElementById('sim-screen-body'), item, true);
+      document.getElementById('modal-simulator').classList.remove('hidden');
+    }
+
+    function renderAnalytics() {
+      const filterSelect = document.getElementById('analytics-qr-filter');
+      const currentFilter = filterSelect.value || 'all';
+      filterSelect.innerHTML = `<option value="all">Todos os QR Codes (${state.items.length})</option>` +
+        state.items.map(i => `<option value="${i.id}" ${i.id === currentFilter ? 'selected' : ''}>${escapeXml(i.title)} (/r/${escapeXml(i.slug)})</option>`).join('');
+
+      const logs = currentFilter === 'all' ? state.logs : state.logs.filter(l => l.qrId === currentFilter);
+      const total = logs.length;
+      const uniques = new Set(logs.map(l => l.visitorHash)).size;
+      const driveDl = logs.filter(l => l.action === 'drive_download').length;
+      const driveVw = logs.filter(l => l.action === 'drive_view').length;
+      const driveTotal = driveDl + driveVw;
+
+      const devCounts = { iOS: 0, Android: 0, Desktop: 0 };
+      logs.forEach(l => { if (devCounts[l.device] !== undefined) devCounts[l.device]++; });
+      const topDevEntry = Object.entries(devCounts).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('kpi-total-scans').textContent = total.toLocaleString('pt-BR');
+      document.getElementById('kpi-unique-scans').textContent = uniques.toLocaleString('pt-BR');
+      document.getElementById('kpi-drive-downloads').textContent = driveDl.toLocaleString('pt-BR');
+      document.getElementById('kpi-drive-ratio').textContent = driveTotal > 0 ? `${Math.round((driveDl / driveTotal) * 100)}% escolheram baixar` : 'Sem ações Drive';
+      document.getElementById('kpi-top-device').textContent = total > 0 ? topDevEntry[0] : '--';
+      document.getElementById('kpi-top-device-pct').textContent = total > 0 ? `${Math.round((topDevEntry[1] / total) * 100)}% dos acessos` : 'Sem registros';
+
+      // Log table
+      const tbody = document.getElementById('analytics-log-body');
+      document.getElementById('log-count-label').textContent = `${total} eventos`;
+      const actionLabels = {
+        drive_download: { text: 'Drive: Baixou Arquivo', cls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200' },
+        drive_view: { text: 'Drive: Visualizou', cls: 'bg-blue-100 dark:bg-blue-950 text-blue-900 dark:text-blue-200' },
+        redirect: { text: 'Redirecionamento', cls: 'bg-slate-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200' }
+      };
+      const logPerPage = calcLogPageSize();
+      const logTotalPages = Math.max(1, Math.ceil(logs.length / logPerPage));
+      if (logPage > logTotalPages) logPage = logTotalPages;
+      if (logPage < 1) logPage = 1;
+      const logPagBox = document.getElementById('log-pagination');
+      if (logPagBox) {
+        logPagBox.classList.toggle('hidden', logTotalPages <= 1);
+        document.getElementById('label-log-page').textContent = `Página ${logPage} de ${logTotalPages}`;
+        document.getElementById('btn-log-prev').disabled = logPage <= 1;
+        document.getElementById('btn-log-next').disabled = logPage >= logTotalPages;
+      }
+      tbody.innerHTML = logs.slice((logPage - 1) * logPerPage, logPage * logPerPage).map(l => {
+        const qr = state.items.find(x => x.id === l.qrId);
+        const dt = new Date(l.timestamp).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const al = actionLabels[l.action] || actionLabels.redirect;
+        return `
+          <tr class="table-row-divider">
+            <td class="py-2.5 px-4 font-mono text-zinc-600 dark:text-zinc-400">${dt}</td>
+            <td class="py-2.5 px-4 font-semibold text-zinc-950 dark:text-zinc-100">${escapeXml(qr ? qr.title : 'QR Removido')}</td>
+            <td class="py-2.5 px-4 font-semibold">${escapeXml(l.device)}</td>
+            <td class="py-2.5 px-4 text-zinc-600 dark:text-zinc-400">${escapeXml(l.os)} • ${escapeXml(l.browser)}</td>
+            <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${al.cls}">${al.text}</span></td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="py-8 text-center text-zinc-500">Nenhum acesso registrado ainda.</td></tr>`;
+
+      renderCharts(logs, devCounts, driveVw, driveDl);
+    }
+
+    function renderCharts(logs, devCounts, driveVw, driveDl) {
+      if (typeof Chart === 'undefined') return;
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#d4d4d8' : '#3f3f46';
+      const gridColor = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(15,23,42,0.08)';
+
+      // 14-day labels
+      const days = [];
+      const dayCounts = [];
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(Date.now() - i * 86400000);
+        const key = d.toISOString().slice(0, 10);
+        days.push(d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
+        dayCounts.push(logs.filter(l => l.timestamp.slice(0, 10) === key).length);
+      }
+
+      if (charts.timeline) charts.timeline.destroy();
+      charts.timeline = new Chart(document.getElementById('chart-timeline'), {
+        type: 'line',
+        data: {
+          labels: days,
+          datasets: [{
+            label: 'Escaneamentos',
+            data: dayCounts,
+            borderColor: '#2DD4BF',
+            backgroundColor: 'rgba(45, 212, 191, 0.18)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, precision: 0, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      if (charts.devices) charts.devices.destroy();
+      charts.devices = new Chart(document.getElementById('chart-devices'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Android', 'iOS', 'Desktop'],
+          datasets: [{
+            data: [devCounts.Android, devCounts.iOS, devCounts.Desktop],
+            backgroundColor: ['#2DD4BF', '#111827', '#9CA3AF'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } } }
+        }
+      });
+
+      const redirects = logs.filter(l => l.action === 'redirect').length;
+      if (charts.actions) charts.actions.destroy();
+      charts.actions = new Chart(document.getElementById('chart-actions'), {
+        type: 'bar',
+        data: {
+          labels: ['Visualizar', 'Baixar', 'Link Direto'],
+          datasets: [{
+            data: [driveVw, driveDl, redirects],
+            backgroundColor: ['#2DD4BF', '#10B981', '#6B7280'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, precision: 0, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    /* ============================================================================
+     * 9. NAVIGATION, EVENTS & INITIALIZATION
+     * ============================================================================ */
+    function switchTab(tab) {
+      ['studio', 'library', 'analytics'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        if (btn) btn.classList.toggle('tab-btn-active', t === tab);
+      });
+      document.querySelectorAll('.nav-tab-mobile').forEach(mb => {
+        mb.classList.toggle('tab-btn-active', mb.getAttribute('data-tab') === tab);
+      });
+      if (tab === 'library') renderLibrary();
+      if (tab === 'analytics') renderAnalytics();
+    }
+
+    function setDriveModeUI(mode) {
+      activeDriveMode = mode;
+      document.querySelectorAll('.drive-mode-btn').forEach(btn => {
+        const isSel = btn.getAttribute('data-mode') === mode;
+        btn.className = isSel
+          ? 'drive-mode-btn text-left p-3 rounded-xl border-2 transition-all bg-[var(--kf-surface-card)] border-[var(--kf-app-brand)]'
+          : 'drive-mode-btn text-left p-3 rounded-xl border transition-all bg-white/80 dark:bg-zinc-900/70 border-slate-200 dark:border-white/10 hover:border-[#2DD4BF]';
+      });
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold shadow-lg pointer-events-auto';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3000);
+    }
+
+    function initApp() {
+      // Initial default form values
+      els.url.value = 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view?usp=sharing';
+      els.title.value = 'Manual Técnico — Bomba Hidráulica X200';
+      els.slug.value = 'manual-x200';
+
+      // Nav tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Theme toggle (Light default)
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark'); document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.getElementById('icon-moon').classList.toggle('hidden', dark);
+        document.getElementById('icon-sun').classList.toggle('hidden', !dark);
+        if (!document.getElementById('view-analytics').classList.contains('hidden')) renderAnalytics();
+      });
+
+      // Live form listeners
+      Object.values(els).forEach(el => {
+        el.addEventListener('input', updateStudioPreview);
+        el.addEventListener('change', updateStudioPreview);
+      });
+
+      // Presets
+      document.querySelectorAll('.preset-url-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-preset');
+          clearEditMode();
+          if (p === 'drive-pdf') {
+            els.url.value = 'https://drive.google.com/file/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/view?usp=sharing';
+            els.title.value = 'Catálogo Técnico de Válvulas 2026';
+            els.category.value = 'drive';
+            els.slug.value = 'catalogo-valvulas';
+            els.frameText.value = 'VER OU BAIXAR PDF';
+            setDriveModeUI('modal');
+          } else if (p === 'drive-folder') {
+            els.url.value = 'https://drive.google.com/drive/folders/1A2B3C4D5E6F7G8H9I0J_CAD_TECH';
+            els.title.value = 'Pasta de Desenhos CAD & Manuais';
+            els.category.value = 'drive';
+            els.slug.value = 'pasta-cad';
+            els.frameText.value = 'ACESSAR PASTA DRIVE';
+            setDriveModeUI('modal');
+          } else {
+            els.url.value = 'https://instagram.com/suaempresa.engenharia';
+            els.title.value = 'Instagram Oficial Engenharia';
+            els.category.value = 'social';
+            els.slug.value = 'instagram-eng';
+            els.frameText.value = 'SIGA NOSSAS REDES';
+          }
+          updateStudioPreview();
+        });
+      });
+
+      // Drive mode buttons
+      document.querySelectorAll('.drive-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setDriveModeUI(btn.getAttribute('data-mode'));
+          updateStudioPreview();
+        });
+      });
+
+      // Random slug
+      document.getElementById('btn-random-slug').addEventListener('click', () => {
+        els.slug.value = randomSlug();
+        updateStudioPreview();
+      });
+
+      // Logo upload
+      document.getElementById('input-logo').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          currentLogoDataUrl = reader.result;
+          els.ecLevel.value = 'H';
+          document.getElementById('label-logo-status').textContent = file.name.slice(0, 18);
+          document.getElementById('btn-clear-logo').classList.remove('hidden');
+          updateStudioPreview();
+          showToast('Logotipo inserido com correção de erro Nível H (30%).');
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('btn-clear-logo').addEventListener('click', () => {
+        currentLogoDataUrl = '';
+        document.getElementById('input-logo').value = '';
+        document.getElementById('label-logo-status').textContent = 'Carregar Logotipo';
+        document.getElementById('btn-clear-logo').classList.add('hidden');
+        updateStudioPreview();
+      });
+
+      // Preview tabs
+      document.getElementById('preview-tab-qr').addEventListener('click', () => {
+        document.getElementById('preview-pane-qr').classList.remove('hidden');
+        document.getElementById('preview-pane-modal').classList.add('hidden');
+        document.getElementById('preview-tab-qr').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm';
+        document.getElementById('preview-tab-modal').className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400';
+      });
+      document.getElementById('preview-tab-modal').addEventListener('click', () => {
+        document.getElementById('preview-pane-qr').classList.add('hidden');
+        document.getElementById('preview-pane-modal').classList.remove('hidden');
+        document.getElementById('preview-tab-modal').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm';
+        document.getElementById('preview-tab-qr').className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold text-zinc-600 dark:text-zinc-400';
+      });
+
+      // Copy encoded URL
+      document.getElementById('btn-copy-encoded').addEventListener('click', () => {
+        const text = document.getElementById('encoded-url-readout').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Link copiado.')).catch(() => fallbackCopy(text));
+        } else fallbackCopy(text);
+      });
+
+      // Save QR Code
+      document.getElementById('btn-save-qr').addEventListener('click', () => {
+        const cfg = getStudioConfig();
+        if (editingId) {
+          const idx = state.items.findIndex(x => x.id === editingId);
+          if (idx !== -1) state.items[idx] = { ...state.items[idx], ...cfg };
+          clearEditMode();
+          showToast('QR Code atualizado dinamicamente.');
+        } else {
+          cfg.createdAt = new Date().toISOString();
+          state.items.unshift(cfg);
+          showToast('QR Code salvo na Biblioteca.');
+        }
+        persistState();
+        serverSaveItem(cfg).then(ok => { if (ok) syncFromServer(); });
+        renderLibrary();
+      });
+
+      document.getElementById('btn-cancel-edit').addEventListener('click', clearEditMode);
+      document.getElementById('btn-export-svg').addEventListener('click', () => exportQrAsSvg(getStudioConfig()));
+      document.getElementById('btn-export-png').addEventListener('click', () => exportQrAsPng300Dpi(getStudioConfig()));
+      document.getElementById('btn-simulate-current').addEventListener('click', () => openSimulator(getStudioConfig()));
+
+      // 3 Variants Modal
+      document.getElementById('btn-generate-3-variants').addEventListener('click', openVariantsModal);
+      document.getElementById('btn-close-variants').addEventListener('click', () => document.getElementById('modal-variants').classList.add('hidden'));
+      document.getElementById('btn-close-variants-2').addEventListener('click', () => document.getElementById('modal-variants').classList.add('hidden'));
+      document.getElementById('btn-save-all-variants').addEventListener('click', () => {
+        generatedVariants.forEach(v => { state.items.unshift(v); serverSaveItem(v); });
+        persistState();
+        renderLibrary();
+        document.getElementById('modal-variants').classList.add('hidden');
+        showToast('3 variações do Google Drive salvas na Biblioteca.');
+      });
+
+      // Simulator controls
+      document.getElementById('btn-close-sim').addEventListener('click', () => document.getElementById('modal-simulator').classList.add('hidden'));
+      document.querySelectorAll('.sim-device-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          simDevice = btn.getAttribute('data-sim-device');
+          document.querySelectorAll('.sim-device-btn').forEach(b => {
+            b.className = b === btn
+              ? 'sim-device-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-sm'
+              : 'sim-device-btn flex-1 py-1.5 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400';
+          });
+          document.getElementById('sim-status-os').textContent = simDevice === 'iOS' ? 'iOS 18 • Safari' : (simDevice === 'Android' ? 'Android 15 • Chrome' : 'Desktop • Chrome');
+        });
+      });
+
+      // Delete confirmation (strict purge of item + logs)
+      document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+        pendingDeleteId = null;
+        document.getElementById('modal-confirm-delete').classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+        if (pendingDeleteId) {
+          serverDeleteItem(pendingDeleteId);
+          state.items = state.items.filter(x => x.id !== pendingDeleteId);
+          state.logs = state.logs.filter(l => l.qrId !== pendingDeleteId);
+          if (editingId === pendingDeleteId) clearEditMode();
+          persistState();
+          renderLibrary();
+          renderAnalytics();
+          showToast('QR Code e métricas associadas excluídos.');
+        }
+        pendingDeleteId = null;
+        document.getElementById('modal-confirm-delete').classList.add('hidden');
+      });
+
+      // Library filters & JSON backup
+      document.getElementById('library-search').addEventListener('input', renderLibrary);
+      document.getElementById('library-filter').addEventListener('change', renderLibrary);
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, 'qr-studio-backup.json');
+        showToast('Backup JSON exportado.');
+      });
+
+      // Analytics filters, burst simulation & CSV
+      document.getElementById('analytics-qr-filter').addEventListener('change', renderAnalytics);
+      document.getElementById('btn-sim-burst').addEventListener('click', () => {
+        if (state.items.length === 0) return;
+        const devs = ['Android', 'iOS', 'Android', 'Desktop'];
+        for (let i = 0; i < 10; i++) {
+          const item = state.items[i % state.items.length];
+          const drive = parseGoogleDriveUrl(item.destinationUrl);
+          const action = drive ? (i % 2 === 0 ? 'drive_download' : 'drive_view') : 'redirect';
+          recordScanEvent(item, devs[i % devs.length], action);
+        }
+        showToast('10 escaneamentos simulados adicionados às métricas.');
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const rows = [['DataHora', 'QRCode', 'Dispositivo', 'SO', 'Navegador', 'Acao']];
+        state.logs.forEach(l => {
+          const qr = state.items.find(x => x.id === l.qrId);
+          rows.push([l.timestamp, qr ? qr.title : l.qrId, l.device, l.os, l.browser, l.action]);
+        });
+        const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'qr-studio-metricas.csv');
+        showToast('Relatório CSV de métricas exportado.');
+      });
+
+      // Manual Drawer
+      document.getElementById('btn-open-manual').addEventListener('click', () => document.getElementById('drawer-manual').classList.remove('hidden'));
+      document.getElementById('btn-close-manual').addEventListener('click', () => document.getElementById('drawer-manual').classList.add('hidden'));
+
+
+
+
+      // Reconstruir QR Code Antigo (Upload & Drag-and-Drop)
+      const recInput = document.getElementById('input-reconstruct-file');
+      const recDrop = document.getElementById('reconstruct-dropzone');
+      const recRes = document.getElementById('reconstruct-result');
+      const recText = document.getElementById('reconstruct-decoded-text');
+
+      async function handleReconstructFile(file) {
+        if (!file) return;
+        showToast('Lendo QR Code da imagem...');
+        const decoded = await decodeQrImageFile(file);
+        if (!decoded) {
+          showToast('Não foi possível ler um QR Code nítido nessa imagem. Tente um recorte mais próximo.');
+          return;
+        }
+        lastDecodedPayload = decoded;
+        recText.textContent = decoded;
+        recRes.classList.remove('hidden');
+        // Default: apply faithful reconstruction immediately so user sees the new vector QR right away
+        clearEditMode();
+        els.url.value = decoded;
+        els.encodeMode.value = 'direct';
+        els.title.value = 'QR Reconstruído • ' + decoded.replace(/^https?:\/\//, '').slice(0, 26);
+        els.slug.value = 'rec-' + randomSlug();
+        updateStudioPreview();
+        showToast('QR Code decodificado! Destino carregado no Estúdio.');
+      }
+
+      if (recInput) {
+        recInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          handleReconstructFile(f);
+          recInput.value = '';
+        });
+      }
+      if (recDrop) {
+        recDrop.addEventListener('click', () => recInput && recInput.click());
+        recDrop.addEventListener('dragover', (e) => { e.preventDefault(); recDrop.classList.add('dragover'); });
+        recDrop.addEventListener('dragleave', () => recDrop.classList.remove('dragover'));
+        recDrop.addEventListener('drop', (e) => {
+          e.preventDefault();
+          recDrop.classList.remove('dragover');
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          handleReconstructFile(f);
+        });
+      }
+      document.getElementById('btn-reconstruct-clear').addEventListener('click', () => {
+        lastDecodedPayload = '';
+        recRes.classList.add('hidden');
+      });
+      document.getElementById('btn-reconstruct-static').addEventListener('click', () => {
+        if (!lastDecodedPayload) return;
+        els.url.value = lastDecodedPayload;
+        els.encodeMode.value = 'direct';
+        updateStudioPreview();
+        showToast('Modo Reconstrução Fiel (Estático) ativo — mesmo destino exato.');
+      });
+      document.getElementById('btn-reconstruct-dynamic').addEventListener('click', () => {
+        if (!lastDecodedPayload) return;
+        const normalized = /^https?:\/\//i.test(lastDecodedPayload) ? lastDecodedPayload : ('https://' + lastDecodedPayload);
+        els.url.value = normalized;
+        els.encodeMode.value = 'dynamic';
+        if (!els.slug.value.trim()) els.slug.value = 'rec-' + randomSlug();
+        updateStudioPreview();
+        showToast('Upgrade Dinâmico ativo — mesmo destino com métricas em /r/' + els.slug.value);
+      });
+
+      // Dynamic dvh pagination controls + resize recalculation
+      document.getElementById('btn-lib-prev').addEventListener('click', () => { libraryPage--; renderLibrary(); });
+      document.getElementById('btn-lib-next').addEventListener('click', () => { libraryPage++; renderLibrary(); });
+      document.getElementById('btn-log-prev').addEventListener('click', () => { logPage--; renderAnalytics(); });
+      document.getElementById('btn-log-next').addEventListener('click', () => { logPage++; renderAnalytics(); });
+      window.addEventListener('resize', () => {
+        if (!document.getElementById('view-library').classList.contains('hidden')) renderLibrary();
+        if (!document.getElementById('view-analytics').classList.contains('hidden')) renderAnalytics();
+      });
+
+      // Mobile bottom tabs
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Unified Right Drawer tabs & actions
+      document.querySelectorAll('.drawer-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-drawer-tab');
+          document.querySelectorAll('.drawer-tab-btn').forEach(b => b.classList.toggle('btn-primary', b === btn));
+          ['manual', 'config', 'backup', 'admin'].forEach(p => {
+            document.getElementById('drawer-pane-' + p).classList.toggle('hidden', p !== target);
+          });
+        });
+      });
+      document.getElementById('drawer-manual').addEventListener('click', (e) => {
+        if (e.target.id === 'drawer-manual') document.getElementById('drawer-manual').classList.add('hidden');
+      });
+      document.getElementById('btn-apply-drawer-config').addEventListener('click', () => {
+        const d = document.getElementById('cfg-default-domain').value.trim();
+        const ec = document.getElementById('cfg-default-ec').value;
+        if (d) els.domain.value = d;
+        els.ecLevel.value = ec;
+        updateStudioPreview();
+        showToast('Configurações aplicadas ao Estúdio.');
+      });
+      document.getElementById('btn-drawer-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        downloadBlob(blob, 'studio-qr-code-backup.json');
+        showToast('Backup JSON exportado.');
+      });
+      document.getElementById('input-drawer-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.items) && Array.isArray(parsed.logs)) {
+              state = parsed;
+              persistState();
+              renderLibrary();
+              renderAnalytics();
+              showToast('Backup JSON restaurado.');
+            }
+          } catch (err) {
+            showToast('Arquivo JSON inválido.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+
+      // Navegação confiável da Suíte Studio (Desktop: nova aba | Mobile/PWA standalone: navegação direta)
+      document.querySelectorAll('a[data-suite-link="true"]').forEach(a => {
+        a.addEventListener('click', (e) => {
+          const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+          const isMobile = window.innerWidth < 768;
+          if (!isStandalone && !isMobile) {
+            e.preventDefault();
+            window.open(a.href, '_blank', 'noopener,noreferrer');
+          }
+        });
+      });
+
+      // Suíte Studio App Switcher Popover
+      const btnSwitcher = document.getElementById('btn-suite-switcher');
+      const popSwitcher = document.getElementById('suite-switcher-popover');
+      if (btnSwitcher && popSwitcher) {
+        btnSwitcher.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = popSwitcher.classList.toggle('hidden') === false;
+          btnSwitcher.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', (e) => {
+          if (!popSwitcher.classList.contains('hidden') && !popSwitcher.contains(e.target) && !btnSwitcher.contains(e.target)) {
+            popSwitcher.classList.add('hidden');
+            btnSwitcher.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !popSwitcher.classList.contains('hidden')) {
+            popSwitcher.classList.add('hidden');
+            btnSwitcher.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // Initial render
+      renderLibrary();
+      updateStudioPreview();
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Link copiado.'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    // ==================== VPS GO SERVER AUTH, PWA & REAL-TIME SYNC ====================
+    let currentUser = null;
+    let authMode = 'login';
+
+    if ('serviceWorker' in navigator && /^https?:\/\//.test(window.location.origin)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('auth-field-name').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-tab-login').classList.toggle('btn-primary', !isReg);
+      document.getElementById('auth-tab-register').classList.toggle('btn-primary', isReg);
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'Criar Conta e Entrar' : 'Entrar no Estúdio';
+      document.getElementById('auth-password').setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+      document.getElementById('auth-error').classList.add('hidden');
+    }
+
+    function applyLoggedInUser(user) {
+      currentUser = user;
+      document.getElementById('auth-gate').classList.add('hidden');
+      const roleLabel = user.role === 'superadmin' ? 'Superadmin' : 'Usuário';
+      document.getElementById('drawer-user-subtitle').textContent = `${user.name} (${roleLabel}) • ${user.email}`;
+      document.getElementById('drawer-account-info').textContent = `Conectado como ${user.name} (${user.email}) — Perfil: ${roleLabel}.`;
+      document.getElementById('btn-logout').classList.remove('hidden');
+      const adminTabBtn = document.getElementById('btn-drawer-tab-admin');
+      if (adminTabBtn) adminTabBtn.classList.toggle('hidden', user.role !== 'superadmin');
+      if (user.role === 'superadmin') loadAdminUsers();
+    }
+
+    async function loadAdminUsers() {
+      const box = document.getElementById('admin-users-list');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/admin/users', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const users = data.users || [];
+        box.innerHTML = users.map(u => `
+          <div class="subtle-box p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold truncate" style="color:var(--kf-text-primary);">${escapeXml(u.name)} <span class="text-[10px] font-mono ${u.active ? 'badge-ok' : 'badge-crit'} px-1.5 py-0.5 rounded">${u.role === 'superadmin' ? 'ADMIN' : (u.active ? 'ATIVO' : 'BLOQ')}</span></p>
+              <p class="text-[10px] font-mono truncate" style="color:var(--kf-text-secondary);">${escapeXml(u.email)} • ${u.qrCount || 0} QRs</p>
+            </div>
+            ${u.role !== 'superadmin' ? `
+            <div class="flex gap-1 shrink-0">
+              <button type="button" data-adm-toggle="${u.id}" class="btn btn-sm">${u.active ? 'Bloquear' : 'Ativar'}</button>
+              <button type="button" data-adm-del="${u.id}" class="btn btn-sm" style="color:#dc2626;">Excluir</button>
+            </div>` : ''}
+          </div>
+        `).join('') || '<p style="color:var(--kf-text-tertiary);">Nenhum usuário cadastrado.</p>';
+
+        box.querySelectorAll('[data-adm-toggle]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await fetch('/api/admin/users/' + encodeURIComponent(btn.getAttribute('data-adm-toggle')) + '/toggle', { method: 'POST', credentials: 'same-origin' });
+            loadAdminUsers();
+          });
+        });
+        box.querySelectorAll('[data-adm-del]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await fetch('/api/admin/users/' + encodeURIComponent(btn.getAttribute('data-adm-del')), { method: 'DELETE', credentials: 'same-origin' });
+            loadAdminUsers();
+            syncFromServer();
+          });
+        });
+      } catch (e) {}
+    }
+
+    async function syncFromServer() {
+      try {
+        const res = await fetch('/api/state', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && Array.isArray(data.logs)) {
+          state = data;
+          persistState();
+          els.domain.value = window.location.origin;
+          const cfgDom = document.getElementById('cfg-default-domain');
+          if (cfgDom) cfgDom.value = window.location.origin;
+          renderLibrary();
+          renderAnalytics();
+          updateStudioPreview();
+        }
+      } catch (e) {}
+    }
+
+    async function serverSaveItem(item) {
+      try {
+        const res = await fetch('/api/qrcodes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(item)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          showToast(err.error || 'Erro ao salvar no servidor.');
+          return false;
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+    window.__serverSaveItem = serverSaveItem;
+
+    async function serverDeleteItem(id) {
+      try {
+        await fetch('/api/qrcodes/' + encodeURIComponent(id), { method: 'DELETE', credentials: 'same-origin' });
+      } catch (e) {}
+    }
+
+    async function bootstrapAuth() {
+      const tabLogin = document.getElementById('auth-tab-login');
+      const tabReg = document.getElementById('auth-tab-register');
+      const form = document.getElementById('auth-form');
+      const errBox = document.getElementById('auth-error');
+
+      if (tabLogin) tabLogin.addEventListener('click', () => setAuthMode('login'));
+      if (tabReg) tabReg.addEventListener('click', () => setAuthMode('register'));
+
+      if (form) {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          errBox.classList.add('hidden');
+          const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+          const payload = {
+            name: document.getElementById('auth-name').value.trim(),
+            email: document.getElementById('auth-email').value.trim(),
+            password: document.getElementById('auth-password').value
+          };
+          const btn = document.getElementById('auth-submit-btn');
+          btn.disabled = true;
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              errBox.textContent = data.error || 'Não foi possível autenticar.';
+              errBox.classList.remove('hidden');
+              btn.disabled = false;
+              return;
+            }
+            applyLoggedInUser(data.user);
+            await syncFromServer();
+            showToast(authMode === 'register' ? 'Conta criada com sucesso!' : 'Login realizado.');
+          } catch (err) {
+            errBox.textContent = 'Falha de conexão com o servidor.';
+            errBox.classList.remove('hidden');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      }
+
+      const btnLogout = document.getElementById('btn-logout');
+      if (btnLogout) {
+        btnLogout.addEventListener('click', async () => {
+          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+          currentUser = null;
+          document.getElementById('drawer-manual').classList.add('hidden');
+          document.getElementById('auth-gate').classList.remove('hidden');
+          setAuthMode('login');
+          showToast('Você saiu da conta.');
+        });
+      }
+      const btnRefreshUsers = document.getElementById('btn-refresh-users');
+      if (btnRefreshUsers) btnRefreshUsers.addEventListener('click', loadAdminUsers);
+
+      // Probe /api/auth/me on VPS
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (res.status === 200) {
+          const data = await res.json();
+          applyLoggedInUser(data.user);
+          await syncFromServer();
+        } else if (res.status === 401) {
+          document.getElementById('auth-gate').classList.remove('hidden');
+          setAuthMode('login');
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { initApp(); bootstrapAuth(); });
+  </script>
+  <script src="https://laucher.vpsconexao.org/widget.js" data-app="studio-qr" defer></script>
+</body>
+</html>
